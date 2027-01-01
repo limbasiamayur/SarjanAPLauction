@@ -58,7 +58,6 @@ function Viewer() {
       <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-white px-6 text-center">
         <Logo size="md" />
         <p className="text-xl font-semibold text-navy">{error ? 'Reconnecting…' : 'The live auction will appear here soon.'}</p>
-        <a href="/admin" className="text-sm font-semibold text-muted">Admin login</a>
       </div>
     );
   }
@@ -114,7 +113,6 @@ function Viewer() {
             {!results && state.active !== false && <RoundCounts state={state} />}
           </div>
           <nav aria-label="Viewer menu" className="flex w-full flex-wrap items-center justify-between gap-x-2 sm:w-auto sm:gap-x-4">
-            <a href="/admin" className="flex min-h-10 items-center rounded-xl px-2 text-sm font-semibold text-muted hover:bg-paper">Admin login</a>
             <ThemeToggle />
             <button onClick={() => setStatsOpen(true)} className="flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-navy hover:bg-paper">
               <BarChart3 size={18} /> Stats

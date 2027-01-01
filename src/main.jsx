@@ -9,8 +9,8 @@ import { loadTheme } from './lib/theme.js';
 
 loadTheme();
 
-// /admin → auctioneer (login), everything else → live viewer page.
-const isAdminPage = window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/admin';
+// /adminstration → auctioneer (login), everything else → live viewer page.
+const isAdminPage = window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/adminstration';
 
 // Only a logged-in auctioneer can take actions. Everyone else just watches.
 function Admin() {
