@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { exportResults } from '../lib/excel.js';
-import { ChevronRight, CheckCircle2, Undo2, RotateCcw, Info, Flag, Crown, Minus, Plus, Lock, BookOpen, Wallet, BarChart3, Radio, WifiOff, LogOut, Download, Ban, Repeat, Maximize2, Minimize2 } from 'lucide-react';
-import { buyBlock, currentPlayer, lastBuyer, currentRound, ladderFloor, nextBid, playerRule, pendingInRound, roundPlayers, teamName, teamStats, rulesFor } from '../lib/auction.js';
+import { ChevronRight, CheckCircle2, Undo2, RotateCcw, Info, Flag, Crown, Minus, Plus, Lock, BookOpen, Wallet, BarChart3, Radio, WifiOff, LogOut, Download, Ban, Repeat, Maximize2, Minimize2, Settings } from 'lucide-react';
+import { buyBlock, currentPlayer, lastBuyer, currentRound, ladderFloor, nextBid, playerRule, pendingInRound, roundPlayers, teamName, teamStats, rulesFor, applyAction } from '../lib/auction.js';
 import { pts, teamColor } from '../lib/theme.js';
 import { ConfirmDialog } from './Modal.jsx';
 import TeamDialog from './TeamDialog.jsx';
+import EditSetupDialog from './EditSetup.jsx';
 import Logo from './Logo.jsx';
 import Sabha from './Sabha.jsx';
 import RuleBookDialog from './RuleBook.jsx';
@@ -45,6 +46,7 @@ export default function AuctionScreen({ state, dispatch, undo, canUndo, onReset,
   const [flash, setFlash] = useState({ teamId: null, n: 0 }); // glow on the buying team's card
   const [banner, setBanner] = useState(null); // "Round 2" banner
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [purseOpen, setPurseOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   // "Fit screen": player and Bought-by panel in one view, without scrolling.
@@ -216,6 +218,14 @@ export default function AuctionScreen({ state, dispatch, undo, canUndo, onReset,
             className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-navy hover:bg-paper"
           >
             <Wallet size={18} /> <span className="hidden md:inline">Purse</span>
+          </button>
+          <button
+            onClick={() => setSetupOpen(true)}
+            aria-label="Round setup"
+            title="Change purse, base price and bid step"
+            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-navy hover:bg-paper"
+          >
+            <Settings size={18} /> <span className="hidden md:inline">Setup</span>
           </button>
           <button
             onClick={() => setRulesOpen(true)}
@@ -505,6 +515,21 @@ export default function AuctionScreen({ state, dispatch, undo, canUndo, onReset,
       {sale && <SoldCelebration key={sale.key} sale={sale} onClose={() => setSale(null)} />}
       {statsOpen && <StatsDialog state={state} onClose={() => setStatsOpen(false)} />}
       {purseOpen && <PurseBoard state={state} onClose={() => setPurseOpen(false)} />}
+      {setupOpen && (
+        <EditSetupDialog
+          state={state}
+          onClose={() => setSetupOpen(false)}
+          onSave={(change) => {
+            const problem = applyAction(state, { type: 'UPDATE_SETUP', ...change }).error;
+            if (problem) return problem;
+            dispatch({ type: 'UPDATE_SETUP', ...change });
+            setEntry({ playerId: null, teamId: null, price: '' }); // the picked price may no longer be on the steps
+            setSetupOpen(false);
+            return null;
+          }}
+        />
+      )}
+
       {rulesOpen && <RuleBookDialog state={state} onClose={() => setRulesOpen(false)} />}
       {banner && <RoundBanner text={banner} onDone={() => setBanner(null)} />}
     </div>

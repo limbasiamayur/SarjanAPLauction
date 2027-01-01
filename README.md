@@ -57,3 +57,8 @@ Supported layouts: a players sheet plus a teams sheet (`Team Name` + `Mentor`), 
 Photos are off by default and everyone sees a cartoon. Press **Photos: OFF (tap to show)** on the admin screen to load them (viewers still tap to open one). A player with no image, or a link that does not open, shows the cartoon. Google Drive files must be shared as **Anyone with the link**.
 
 For captains and retained players, put the picture link in the column right after the name in the team master: `Team Name | Captain Name | Captain Image | Retained Player | Retained Player Image`.
+
+## Changing round setup during the auction
+
+Press **Setup** on the auction screen to change the purse, base price or bid step. Sold players keep their price. A change is refused if a team could no longer afford its remaining rounds. **Undo** reverses it.
+

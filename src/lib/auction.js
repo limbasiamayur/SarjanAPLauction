@@ -383,6 +383,29 @@ export function applyAction(state, action) {
       return ok({ ...state, players, bidding: false, bid: null, selectedTeamId: null }, `${player.name} UNSOLD`);
     }
 
+    case 'UPDATE_SETUP': {
+      if (state.phase !== 'auction') return fail('Auction is not running.');
+      const { roundRules = {}, purse } = action;
+      const positive = (n) => Number.isInteger(n) && n > 0;
+      if (!positive(purse)) return fail('Purse must be a whole number above 0.');
+      for (const [r, v] of Object.entries(roundRules)) {
+        if (v.base !== undefined && !positive(v.base)) return fail(`${r}: base price must be a whole number above 0.`);
+        if (v.step !== undefined && !positive(v.step)) return fail(`${r}: bid step must be a whole number above 0.`);
+      }
+      const next = { ...state, roundRules, teams: state.teams.map((t) => ({ ...t, purse })), bid: null };
+      // Every team must still afford the base price of each round it has yet to buy in.
+      const rounds = sortRounds(next.players.map((p) => p.round));
+      for (const t of next.teams) {
+        const mine = next.players.filter((p) => p.status === 'sold' && p.soldTo === t.id);
+        const left = purse - mine.reduce((s, p) => s + p.price, 0);
+        const need = rounds
+          .filter((r) => !mine.some((p) => p.round === r) && next.players.some((p) => p.round === r && p.status !== 'sold'))
+          .reduce((s, r) => s + roundRule(next, r).base, 0);
+        if (left < need) return fail(`${t.name} would have ${left} points left but needs ${need} for the remaining rounds.`);
+      }
+      return ok(next, 'Round setup changed');
+    }
+
     case 'ACTIVATE_ROUND': {
       if (state.phase !== 'auction') return fail('Auction is not running.');
       if (player && player.status === 'pending') return fail(`Finish ${player.name} first.`);
@@ -448,4 +471,4 @@ export function applyAction(state, action) {
 }
 
 /** Actions that are recorded in the UNDO history. */
-export const UNDOABLE = new Set(['NEXT_PLAYER', 'START_BIDDING', 'BID', 'SOLD', 'SELL', 'UNSOLD', 'ACTIVATE_ROUND', 'DEACTIVATE_ROUND', 'NEXT_ROUND', 'REAUCTION_UNSOLD', 'REAUCTION_ROUND', 'FINISH']);
+export const UNDOABLE = new Set(['NEXT_PLAYER', 'START_BIDDING', 'BID', 'SOLD', 'SELL', 'UNSOLD', 'ACTIVATE_ROUND', 'DEACTIVATE_ROUND', 'NEXT_ROUND', 'REAUCTION_UNSOLD', 'REAUCTION_ROUND', 'FINISH', 'UPDATE_SETUP']);

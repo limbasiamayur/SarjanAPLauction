@@ -569,3 +569,18 @@ test('team master: the column after captain and retained player holds the pictur
   assert.equal(a.photos['Ret A'], 'https://example.com/r.jpg');
   assert.deepEqual(b.photos, {});
 });
+
+test('round setup can be changed while the auction runs, without leaving a team short', () => {
+  const s = createAuction({
+    teams: [{ name: 'A', captain: 'x', purse: 5000 }, { name: 'B', captain: 'y', purse: 5000 }],
+    players: ['p1', 'p2'].map((name) => ({ name, round: 'Bat' })),
+  });
+  const ok = applyAction(s, { type: 'UPDATE_SETUP', purse: 8000, roundRules: { Bat: { base: 1000, step: 200 } } });
+  assert.equal(ok.error, null);
+  assert.equal(ok.state.teams[0].purse, 8000);
+  assert.equal(ok.state.roundRules.Bat.base, 1000);
+  const short = applyAction(s, { type: 'UPDATE_SETUP', purse: 900, roundRules: { Bat: { base: 1000 } } });
+  assert.match(short.error, /needs 1000/);
+  assert.equal(short.state, s);
+});
+
