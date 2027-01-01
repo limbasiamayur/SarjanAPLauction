@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react';
-import { PlayerAvatar, PhotoOnClick, ShowPhotos } from './Avatar.jsx';
+import { PlayerAvatar, PhotoOnClick, ShowPhotos, FullPhoto } from './Avatar.jsx';
 
 const RING = 'linear-gradient(135deg,#4CC3DE,#3A86D4 35%,#E9488A 70%,#F5821F)';
 
@@ -8,6 +8,7 @@ export default function StagePhoto({ player, soldColor, compact = false }) {
   const [broken, setBroken] = useState('');
   const onClickOnly = useContext(PhotoOnClick);
   const [shown, setShown] = useState(false);
+  const [full, setFull] = useState(false);
   const show = useContext(ShowPhotos);
   const available = show && player.photo && broken !== player.photo;
   const photo = available && (!onClickOnly || shown);
@@ -19,7 +20,12 @@ export default function StagePhoto({ player, soldColor, compact = false }) {
       style={{ background: soldColor || RING }}
     >
       {photo ? (
-        <img referrerPolicy="no-referrer" src={player.photo} alt={player.name} onError={() => setBroken(player.photo)} className="h-full w-full rounded-[1.65rem] bg-white object-cover object-top" />
+        <>
+          <button type="button" onClick={() => setFull(true)} aria-label={`Open full photo of ${player.name}`} className="block h-full w-full cursor-zoom-in">
+            <img referrerPolicy="no-referrer" src={player.photo} alt={player.name} onError={() => setBroken(player.photo)} className="h-full w-full rounded-[1.65rem] bg-white object-cover object-top" />
+          </button>
+          {full && <FullPhoto src={player.photo} name={player.name} onClose={() => setFull(false)} />}
+        </>
       ) : (
         <div className="relative h-full w-full">
           <PlayerAvatar name={player.name} category={player.category} jersey={soldColor} size="100%" className="rounded-full bg-white" />

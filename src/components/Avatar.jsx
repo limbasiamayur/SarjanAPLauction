@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { hash, initials } from '../lib/theme.js';
 
@@ -25,33 +25,44 @@ export function PlayerAvatar({ src, square = false, ...props }) {
   const [open, setOpen] = useState(false);
   const show = useContext(ShowPhotos);
   if (!show || !src || failed === src) return <Cartoon {...props} />;
-  if (onClickOnly) {
-    const { size = 64 } = props;
-    return (
-      <>
-        <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={`View photo of ${props.name}`} className="flex shrink-0 cursor-pointer" style={size === '100%' ? { width: '100%', height: '100%' } : undefined}>
-          <Cartoon {...props} />
-        </button>
-        {open && createPortal(
-          <div onClick={(e) => { e.stopPropagation(); setOpen(false); }} className="fixed inset-0 z-[80] flex cursor-pointer flex-col items-center justify-center gap-3 bg-black/85 p-4 text-white">
-            <img src={src} alt={props.name} referrerPolicy="no-referrer" onError={() => { setFailed(src); setOpen(false); }} className="max-h-[80vh] max-w-full rounded-2xl" />
-            <b className="text-xl">{props.name}</b>
-            <span className="text-sm">Tap to close</span>
-          </div>, document.body)}
-      </>
-    );
-  }
   const { name, jersey, size = 64, className = '' } = props;
+  const box = size === '100%' ? { width: '100%', height: '100%' } : { width: size, height: size };
   return (
-    <img
-      src={src}
-      referrerPolicy="no-referrer"
-      alt={name}
-      onError={() => setFailed(src)}
-      style={{ width: size, height: size, borderColor: jersey || 'transparent' }}
-      className={`shrink-0 ${square ? 'rounded-3xl' : 'rounded-full'} border-2 object-cover ${className}`}
-    />
+    <>
+      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={`View photo of ${name}`} className="flex shrink-0 cursor-pointer" style={box}>
+        {/* On the viewer page the photo itself is not downloaded before the tap. */}
+        {onClickOnly ? <Cartoon {...props} /> : (
+          <img
+            src={src}
+            referrerPolicy="no-referrer"
+            alt={name}
+            onError={() => setFailed(src)}
+            style={{ borderColor: jersey || 'transparent' }}
+            className={`h-full w-full ${square ? 'rounded-3xl' : 'rounded-full'} border-2 object-cover ${className}`}
+          />
+        )}
+      </button>
+      {open && <FullPhoto src={src} name={name} onClose={() => setOpen(false)} onError={() => { setFailed(src); setOpen(false); }} />}
+    </>
   );
+}
+
+/** The whole picture, as large as the screen allows. Tap or press Esc to close. */
+export function FullPhoto({ src, name, onClose, onError }) {
+  useEffect(() => {
+    // Caught before a dialog underneath sees it, so Esc closes only the photo.
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+  // Google Drive sends the size asked for: ask for a bigger one than the small pictures use.
+  const large = src.replace(/(drive\.google\.com\/thumbnail\?id=[\w-]+&sz=)w800$/, '$1w2000');
+  return createPortal(
+    <div onClick={(e) => { e.stopPropagation(); onClose(); }} role="dialog" aria-label={`Photo of ${name}`} className="fixed inset-0 z-[80] flex cursor-pointer flex-col items-center justify-center gap-2 bg-black/90 p-3 text-white">
+      <img src={large} alt={name} referrerPolicy="no-referrer" onError={onError} className="min-h-0 w-full flex-1 object-contain" />
+      <b className="text-xl">{name}</b>
+      <span className="text-sm">Tap to close</span>
+    </div>, document.body);
 }
 
 function Cartoon({ name, category = '', jersey, size = 64, className = '' }) {
