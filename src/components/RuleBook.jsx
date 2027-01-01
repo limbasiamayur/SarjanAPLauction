@@ -47,7 +47,7 @@ const rulesList = (RULES, rounds, state) => [
   {
     icon: UserCheck,
     title: 'Last player of a round',
-    text: <>Only one team is left, so there is no bidding: that team gets him for <b>double the base price</b> of the round.</>,
+    text: <>Only one team is left, so that team gets him, starting at the <b>base price</b> of the round.</>,
   },
   {
     icon: Trophy,

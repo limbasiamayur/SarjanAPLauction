@@ -1,4 +1,4 @@
-import { isAdmin, readBody, readFeed, send, storeReady, writeFeed } from './_store.js';
+import { isAdmin, readBody, readFeed, send, storeReady, writeFeed, reactionCounts } from './_store.js';
 
 // GET  /api/state  → latest live auction (for viewers). Cached by Vercel's CDN for 1 second,
 //                    so hundreds of viewers cost about one database read per second.
@@ -8,7 +8,11 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const raw = await readFeed();
-      return send(res, 200, raw ? JSON.parse(raw) : { state: null }, {
+      const feed = raw ? JSON.parse(raw) : null;
+      let out = { state: null, live: false, at: feed?.at };
+      // Nothing is sent to anyone until the auctioneer switches the viewer page on.
+      if (feed?.live) out = { ...feed, reactions: feed.playerId == null ? {} : await reactionCounts(feed.playerId) };
+      return send(res, 200, out, {
         // Browsers never cache (always fresh); Vercel's CDN shares one copy for 1 second.
         'Cache-Control': 'no-store',
         'Vercel-CDN-Cache-Control': 'max-age=1',
@@ -21,9 +25,13 @@ export default async function handler(req, res) {
       // Final results stay on show: a fresh or reset admin screen does not wipe them. Starting a new auction replaces them.
       if (body.state.phase === 'import') {
         const current = await readFeed();
-        if (current && JSON.parse(current).state?.phase === 'results') return send(res, 200, { ok: true, kept: true });
+        const old = current && JSON.parse(current);
+        if (old?.state?.phase === 'results') {
+          if (Boolean(old.live) !== Boolean(body.live)) await writeFeed(JSON.stringify({ ...old, live: Boolean(body.live), at: Date.now() }));
+          return send(res, 200, { ok: true, kept: true });
+        }
       }
-      const feed = { state: body.state, preview: body.preview || null, at: Date.now() };
+      const feed = { state: body.state, preview: body.preview || null, live: Boolean(body.live), playerId: body.playerId ?? null, at: Date.now() };
       await writeFeed(JSON.stringify(feed));
       return send(res, 200, { ok: true, at: feed.at });
     }

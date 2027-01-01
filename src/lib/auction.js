@@ -151,17 +151,13 @@ export function ladderFloor(amount, rule = DEFAULT_RULE) {
 }
 
 /**
- * Last player of a round: when only ONE team may still buy, there is no bidding and the
- * price is fixed at double the round's base price (or the nearest bid step below it). If that team
- * cannot keep its reserve at that price, it pays the most it is allowed. Returns { teamId, price } or null.
+ * Last player of a round: when only ONE team may still buy, that team is picked automatically.
+ * The price starts at the base price like any other player. Returns the team id or null.
  */
-export function fixedSale(state, player) {
+export function lastBuyer(state, player) {
   if (!player || player.status !== 'pending') return null;
   const teams = eligibleTeams(state, player);
-  if (teams.length !== 1) return null;
-  const { maxBid } = teamStats(state, teams[0].id);
-  const rule = playerRule(state, player);
-  return { teamId: teams[0].id, price: ladderFloor(Math.min(rule.base * 2, maxBid), rule) };
+  return teams.length === 1 ? teams[0].id : null;
 }
 
 export function initialState() {
@@ -359,9 +355,6 @@ export function applyAction(state, action) {
       if (!Number.isFinite(amount) || amount <= 0) return fail('Enter the final price.');
       const rule = playerRule(state, player);
       if (amount < rule.base) return fail(`Price cannot be below base price ${rule.base}.`);
-      const fixed = fixedSale(state, player);
-      if (fixed && amount !== fixed.price)
-        return fail(`Last player of the round: fixed price is ${fixed.price}.`);
       if (!isValidBidAmount(amount, rule)) {
         const steps = rule.step ? `${rule.step} from ${rule.base}` : '100 up to 1,900, 250 up to 4,750, then 500';
         return fail(`${amount} is not a valid price. Use steps of ${steps}.`);

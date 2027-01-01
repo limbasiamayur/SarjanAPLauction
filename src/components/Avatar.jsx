@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { hash, initials } from '../lib/theme.js';
 
 /** Unique, URL-safe id per rendered SVG (shared ids make one SVG borrow another's colours). */
@@ -8,17 +9,39 @@ const SKIN = ['#F1C27D', '#E0AC69', '#C68642', '#A5714A', '#8D5524'];
 const HAIR = ['#1F1A17', '#2B1E16', '#3B2A1E', '#111111'];
 const NEUTRAL_JERSEY = ['#5F6B8C', '#4A5578', '#56627F', '#3F4B6E'];
 
+/** On the viewer page a photo is downloaded only after it is tapped. */
+export const PhotoOnClick = createContext(false);
+
 /**
  * Cartoon cricketer avatar generated from the player's name.
  * Batsmen / keepers wear a helmet, everyone else a cap. Jersey = team colour once sold.
  */
 export function PlayerAvatar({ src, square = false, ...props }) {
   const [failed, setFailed] = useState(''); // a missing photo falls back to the cartoon
+  const onClickOnly = useContext(PhotoOnClick);
+  const [open, setOpen] = useState(false);
   if (!src || failed === src) return <Cartoon {...props} />;
+  if (onClickOnly) {
+    const { size = 64 } = props;
+    return (
+      <>
+        <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={`View photo of ${props.name}`} className="flex shrink-0 cursor-pointer" style={size === '100%' ? { width: '100%', height: '100%' } : undefined}>
+          <Cartoon {...props} />
+        </button>
+        {open && createPortal(
+          <div onClick={(e) => { e.stopPropagation(); setOpen(false); }} className="fixed inset-0 z-[80] flex cursor-pointer flex-col items-center justify-center gap-3 bg-black/85 p-4 text-white">
+            <img src={src} alt={props.name} referrerPolicy="no-referrer" onError={() => { setFailed(src); setOpen(false); }} className="max-h-[80vh] max-w-full rounded-2xl" />
+            <b className="text-xl">{props.name}</b>
+            <span className="text-sm">Tap to close</span>
+          </div>, document.body)}
+      </>
+    );
+  }
   const { name, jersey, size = 64, className = '' } = props;
   return (
     <img
       src={src}
+      referrerPolicy="no-referrer"
       alt={name}
       onError={() => setFailed(src)}
       style={{ width: size, height: size, borderColor: jersey || 'transparent' }}

@@ -15,7 +15,7 @@ For the auction day you can also run `npm run build` and then `npm run preview`.
 
 1. **Upload the player master and the team master** (two Excel files) → check the preview (to correct anything, edit the file and upload it again) → **Next: Round setup** → set the purse, max players per team, and per category the base price and bid step → **START AUCTION**.
 2. **NEXT PLAYER** → click the team that bought the player → set the **final price** with − / + (it starts at 500, moves only in the rule steps and stops at the team's max bid; there is no typing) → **SOLD** → confirm.
-   There is no UNSOLD button: every player must be sold, and each player category is one round. The last player of a round goes to the only team still allowed, at a fixed **1,000** (double the base price) — just press SOLD.
+   There is no UNSOLD button: every player must be sold, and each player category is one round. The last player of a round goes to the only team still allowed, starting at the base price.
 3. When every player in the round is sold, click **NEXT ROUND**. After Round 6 click **FINISH AUCTION**.
 4. On the results screen click **DOWNLOAD FINAL EXCEL**.
 

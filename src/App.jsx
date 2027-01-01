@@ -4,6 +4,7 @@ import ImportScreen from './components/ImportScreen.jsx';
 import AuctionScreen from './components/AuctionScreen.jsx';
 import ResultsScreen from './components/ResultsScreen.jsx';
 import { ConfirmDialog } from './components/Modal.jsx';
+import { ViewerControl } from './components/Reactions.jsx';
 import { usePublisher } from './lib/live.js';
 
 const STORAGE_KEY = 'apl-auction-2026';
@@ -25,7 +26,10 @@ export default function App({ creds = null, onLogout }) {
   // What the auctioneer has picked but not sold yet (team + price), shown to viewers.
   const [preview, setPreview] = useState(null);
   // Send every change to the live viewer page (only when logged in as admin).
-  const liveStatus = usePublisher(creds, state, preview);
+  // Viewers see nothing but the logo until the auctioneer switches them on.
+  const [viewersLive, setViewersLive] = useState(() => localStorage.getItem('apl-viewers-live') === '1');
+  useEffect(() => { localStorage.setItem('apl-viewers-live', viewersLive ? '1' : '0'); }, [viewersLive]);
+  const liveStatus = usePublisher(creds, state, preview, viewersLive);
 
   // Save progress after every change.
   useEffect(() => {
@@ -120,12 +124,15 @@ export default function App({ creds = null, onLogout }) {
           onReset={() => setAskReset(true)}
           onPreview={setPreview}
           liveStatus={liveStatus}
+          viewerControl={creds && <ViewerControl inline live={viewersLive} onToggle={() => setViewersLive((v) => !v)} />}
           onLogout={onLogout}
         />
       )}
       {state.phase === 'results' && (
         <ResultsScreen log={log} state={state} dispatch={dispatch} undo={undo} canUndo={history.length > 0} onReset={() => setAskReset(true)} />
       )}
+
+      {creds && state.phase !== 'auction' && <ViewerControl live={viewersLive} onToggle={() => setViewersLive((v) => !v)} />}
 
       {message && (
         <div

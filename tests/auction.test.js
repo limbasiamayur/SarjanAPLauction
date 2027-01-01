@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as XLSX from 'xlsx';
 import {
-  applyAction, buyBlock, fixedSale, roundConflict, createAuction, nextBid, isValidBidAmount, teamStats, currentRound, pendingInRound, roundCounts, RULES, rulesFor, checkData, roundRule, mergeMasters,
+  applyAction, buyBlock, lastBuyer, roundConflict, createAuction, nextBid, isValidBidAmount, teamStats, currentRound, pendingInRound, roundCounts, RULES, rulesFor, checkData, roundRule, mergeMasters,
 } from '../src/lib/auction.js';
 import { parseWorkbook, parseTeamMaster, exportResults, masterRows, readMasterSheet, normalizeRound } from '../src/lib/excel.js';
 import { auctionStats } from '../src/lib/stats.js';
@@ -322,37 +322,19 @@ test('same category in several rounds never blocks teams (real-data layout)', ()
   for (const t of s.state.teams) assert.equal(teamStats(s.state, t.id).bought.length, 7);
 });
 
-console.log('Last player of a round: fixed double base price');
-test('last player goes to the only remaining team at 1000', () => {
+console.log('Last player of a round: only one team, base price');
+test('last player goes to the only remaining team at the base price', () => {
   const s = session(data);
   for (let i = 0; i < 4; i++) {
     s.ok('NEXT_PLAYER');
-    assert.equal(fixedSale(s.state, s.state.players[i]), null); // more than one team can still buy
+    assert.equal(lastBuyer(s.state, s.state.players[i]), null); // more than one team can still buy
     s.ok('SELL', { teamId: T(s, i), amount: 700 });
   }
   s.ok('NEXT_PLAYER');
-  const last = s.state.players[4];
-  assert.deepEqual(fixedSale(s.state, last), { teamId: T(s, 4), price: 1000 });
-  assert.match(s.do('SELL', { teamId: T(s, 4), amount: 500 }), /fixed price is 1000/);
-  assert.match(s.do('SELL', { teamId: T(s, 4), amount: 1500 }), /fixed price is 1000/);
-  assert.match(s.do('SELL', { teamId: T(s, 0), amount: 1000 }), /already bought a player in Captain Round/);
-  s.ok('SELL', { teamId: T(s, 4), amount: 1000 });
-  assert.equal(teamStats(s.state, T(s, 4)).purse, 9000);
-  s.undo();
-  assert.equal(teamStats(s.state, T(s, 4)).purse, 10000);
-});
-test('fixed price is lowered only if the last team cannot keep its reserve', () => {
-  const s = session(data);
-  // Team 4 spends big in the Captain Round, others buy cheaply.
-  s.ok('NEXT_PLAYER'); s.ok('SELL', { teamId: T(s, 4), amount: 7000 }); // purse 3000, max bid 500
-  for (let i = 0; i < 3; i++) { s.ok('NEXT_PLAYER'); s.ok('SELL', { teamId: T(s, i), amount: 500 }); }
-  s.ok('NEXT_PLAYER'); s.ok('SELL', { teamId: T(s, 3), amount: 1000 }); // last of round
-  s.ok('NEXT_ROUND');
-  for (let i = 0; i < 4; i++) { s.ok('NEXT_PLAYER'); s.ok('SELL', { teamId: T(s, i), amount: 500 }); }
-  s.ok('NEXT_PLAYER');
-  assert.equal(teamStats(s.state, T(s, 4)).maxBid, 500);
-  assert.deepEqual(fixedSale(s.state, s.state.players[9]), { teamId: T(s, 4), price: 500 });
+  assert.equal(lastBuyer(s.state, s.state.players[4]), T(s, 4));
+  assert.match(s.do('SELL', { teamId: T(s, 0), amount: 500 }), /already bought a player in Captain Round/);
   s.ok('SELL', { teamId: T(s, 4), amount: 500 });
+  assert.equal(teamStats(s.state, T(s, 4)).purse, 9500);
 });
 
 console.log('Counts from master data');
@@ -409,7 +391,7 @@ test('round-wise base price and step, team purse, sabha fields', () => {
   assert.match(s.do('SELL', { teamId: 't0', amount: 1100 }), /steps of 300/);
   s.ok('SELL', { teamId: 't0', amount: 1600 });
   s.ok('NEXT_PLAYER');
-  assert.equal(fixedSale(s.state, s.state.players[1]).price, 1900); // nearest step below 2 x 1000
+  assert.equal(lastBuyer(s.state, s.state.players[1]), 't1');
   s.ok('SELL', { teamId: 't1', amount: 1900 });
   s.ok('NEXT_ROUND'); s.ok('NEXT_PLAYER'); s.ok('START_BIDDING'); s.ok('SELECT_TEAM', { teamId: 't0' }); s.ok('BID');
   assert.equal(s.state.bid.amount, 700);

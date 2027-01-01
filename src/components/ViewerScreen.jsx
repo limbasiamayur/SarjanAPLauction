@@ -13,12 +13,21 @@ import ThemeToggle from './ThemeToggle.jsx';
 import StatsDialog from './Stats.jsx';
 import PurseBoard from './PurseBoard.jsx';
 import { Modal } from './Modal.jsx';
-import { PlayerAvatar, TeamBadge, CricketBall } from './Avatar.jsx';
+import { PhotoOnClick, PlayerAvatar, TeamBadge, CricketBall } from './Avatar.jsx';
 import { AnimatedNumber, RoundBanner, SoldCelebration } from './Effects.jsx';
+import { ReactionBar } from './Reactions.jsx';
 import TeamMembers from './TeamMembers.jsx';
 
 /** Read-only live page for participants. Polls the feed the auctioneer publishes. */
 export default function ViewerScreen() {
+  return (
+    <PhotoOnClick.Provider value>
+      <Viewer />
+    </PhotoOnClick.Provider>
+  );
+}
+
+function Viewer() {
   const { feed, error } = useLiveFeed();
   const state = feed?.state || null;
   const preview = feed?.preview || null;
@@ -44,9 +53,19 @@ export default function ViewerScreen() {
     if (state.phase === 'auction' && now && now !== before.round) setBanner(now);
   }, [state]);
 
-  if (!state || state.phase === 'import') {
+  if (!feed?.live || !state) {
     return (
-<PreAuction master={state?.master} />
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-white px-6 text-center">
+        <Logo size="md" />
+        <p className="text-xl font-semibold text-navy">{error ? 'Reconnecting…' : 'The live auction will appear here soon.'}</p>
+        <a href="/admin" className="text-sm font-semibold text-muted">Admin login</a>
+      </div>
+    );
+  }
+
+  if (state.phase === 'import') {
+    return (
+<PreAuction master={state.master} />
     );
   }
 
@@ -135,6 +154,8 @@ export default function ViewerScreen() {
                   </div>
                 </div>
 
+                <ReactionBar playerId={player.id} counts={feed.reactions} />
+
                 {player.status === 'unsold' ? (
                   <div className="rounded-2xl border-2 border-lose px-5 py-4 text-center font-display text-3xl font-extrabold text-lose">UNSOLD</div>
                 ) : player.status === 'sold' ? (
@@ -156,11 +177,11 @@ export default function ViewerScreen() {
                     <span className="flex items-center gap-3 leading-tight">
                       <Gavel size={30} className="shrink-0 animate-pulse" />
                       <span>
-                        <span className="block text-xs font-bold tracking-widest">{pvTeam ? 'CURRENT BID' : 'BIDDING NOW'}</span>
-                        <span className="font-display block text-2xl font-bold">{pvTeam ? pvTeam.name : `Base price ${pts(playerRule(state, player).base)}`}</span>
+                        <span className="block text-xs font-bold tracking-widest">CURRENT BID</span>
+                        <span className="font-display block text-2xl font-bold">{pvTeam ? pvTeam.name : 'Bidding open'}</span>
                       </span>
                     </span>
-                    {pvTeam && <span className="font-display num text-4xl font-extrabold">{pts(pv.price)}</span>}
+                    <span className="font-display num text-5xl font-extrabold">{pts(pv?.price || playerRule(state, player).base)}</span>
                   </div>
                 )}
               </div>

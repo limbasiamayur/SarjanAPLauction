@@ -5,7 +5,10 @@ const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TO
 const KEY = 'apl-live-2026';
 
 // Local testing only: LIVE_MEMORY=1 keeps the feed in memory instead of Redis.
-const memory = { value: null };
+const memory = { value: null, reacts: new Map() };
+
+export const EMOJIS = ['👏', '🔥', '😍', '😮', '😂', '🎉'];
+const reactKey = (playerId) => `${KEY}:react:${playerId}`;
 
 export const storeReady = () => Boolean((URL_ && TOKEN) || process.env.LIVE_MEMORY === '1');
 
@@ -48,4 +51,25 @@ export function send(res, status, data, headers = {}) {
   res.setHeader('Content-Type', 'application/json');
   for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
   res.end(JSON.stringify(data));
+}
+
+/** One reaction per viewer per player: choosing another emoji replaces the earlier one. */
+export async function saveReaction(playerId, voter, emoji) {
+  const key = reactKey(playerId);
+  if (!URL_ && process.env.LIVE_MEMORY === '1') {
+    if (!memory.reacts.has(key)) memory.reacts.set(key, new Map());
+    memory.reacts.get(key).set(voter, emoji);
+    return;
+  }
+  await redis(['HSET', key, voter, emoji]);
+  await redis(['EXPIRE', key, 3600]);
+}
+
+export async function reactionCounts(playerId) {
+  const values = !URL_ && process.env.LIVE_MEMORY === '1'
+    ? [...(memory.reacts.get(reactKey(playerId))?.values() || [])]
+    : await redis(['HVALS', reactKey(playerId)]);
+  const counts = {};
+  for (const v of values || []) counts[v] = (counts[v] || 0) + 1;
+  return counts;
 }

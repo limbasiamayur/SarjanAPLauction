@@ -91,6 +91,9 @@ export function parseTeamMaster(arrayBuffer) {
 export function toPhotoUrl(value) {
   const v = clean(value).replace(/^"|"$/g, '');
   if (!v) return '';
+  // A Google Drive share link is turned into a direct, resized image (the file must be "Anyone with the link").
+  const drive = v.match(/^https?:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:[^#]*&)?id=)([\w-]{10,})/i);
+  if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w800`;
   if (/^(https?:|data:)/i.test(v)) return v;
   return '/photos/' + encodeURIComponent(v.split(/[\\/]/).pop());
 }

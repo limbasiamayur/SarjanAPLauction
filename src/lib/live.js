@@ -1,5 +1,6 @@
 // Live feed: the admin's browser publishes the auction to /api/state; viewers poll it.
 import { useEffect, useRef, useState } from 'react';
+import { currentPlayer } from './auction.js';
 
 const CREDS_KEY = 'apl-admin-login';
 
@@ -38,14 +39,14 @@ export async function login(user, password) {
  * Retries every 3 s while it fails.
  * Returns 'off' (not logged in), 'sending', 'live', 'error' or 'denied' (wrong password).
  */
-export function usePublisher(creds, state, preview) {
+export function usePublisher(creds, state, preview, live) {
   const [status, setStatus] = useState(creds ? 'sending' : 'off');
   const box = useRef({ data: null, version: 0, sent: 0, busy: false, timer: null, creds: null });
   const b = box.current;
   b.creds = creds;
 
   useEffect(() => {
-    b.data = { state, preview };
+    b.data = { state, preview, live, playerId: state.phase === 'auction' ? currentPlayer(state)?.id ?? null : null };
     b.version += 1;
     if (!creds) { setStatus('off'); return; }
 
@@ -75,7 +76,7 @@ export function usePublisher(creds, state, preview) {
     };
     clearTimeout(b.timer);
     b.timer = setTimeout(pump, 200);
-  }, [b, creds, state, preview]);
+  }, [b, creds, state, preview, live]);
 
   useEffect(() => () => clearTimeout(b.timer), [b]);
   return status;
@@ -88,7 +89,7 @@ export function useLiveFeed(intervalMs = 1000) {
   useEffect(() => {
     let stop = false;
     let timer;
-    let lastAt = 0;
+    let lastKey = '';
     const poll = async () => {
       try {
         const r = await fetch('/api/state', { cache: 'no-store' });
@@ -96,7 +97,8 @@ export function useLiveFeed(intervalMs = 1000) {
         const data = await r.json();
         if (!stop) {
           setError(false);
-          if (!data.at || data.at !== lastAt) { lastAt = data.at || 0; setFeed(data); }
+          const key = JSON.stringify([data.at, data.live, data.reactions]);
+          if (key !== lastKey) { lastKey = key; setFeed(data); }
         }
       } catch {
         if (!stop) setError(true);
