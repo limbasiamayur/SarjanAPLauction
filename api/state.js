@@ -18,6 +18,11 @@ export default async function handler(req, res) {
       const body = await readBody(req);
       if (!isAdmin(body.user, body.password)) return send(res, 401, { error: 'Not logged in as admin.' });
       if (!body.state || typeof body.state !== 'object') return send(res, 400, { error: 'Missing state.' });
+      // Final results stay on show: a fresh or reset admin screen does not wipe them. Starting a new auction replaces them.
+      if (body.state.phase === 'import') {
+        const current = await readFeed();
+        if (current && JSON.parse(current).state?.phase === 'results') return send(res, 200, { ok: true, kept: true });
+      }
       const feed = { state: body.state, preview: body.preview || null, at: Date.now() };
       await writeFeed(JSON.stringify(feed));
       return send(res, 200, { ok: true, at: feed.at });

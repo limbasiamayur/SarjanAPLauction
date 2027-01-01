@@ -63,7 +63,7 @@ export function SoldCelebration({ sale, onClose }) {
 
       <div className="relative flex flex-col items-center px-6 text-center">
         <div className="aspect-square w-[min(220px,42vw)] animate-pop rounded-full bg-white p-2 shadow-2xl" style={{ boxShadow: `0 0 0 6px ${color}, 0 20px 60px rgba(0,0,0,0.5)` }}>
-          <PlayerAvatar name={player.name} category={player.category} jersey={color} size="100%" />
+          <PlayerAvatar src={player.photo} name={player.name} category={player.category} jersey={color} size="100%" />
         </div>
         <div
           className="font-display -mt-8 animate-stamp rounded-2xl border-[6px] border-white bg-gradient-to-r from-pink to-orange px-8 py-0 text-7xl font-extrabold tracking-wider text-white shadow-2xl sm:px-10 sm:text-9xl"

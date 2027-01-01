@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import ThemeToggle from './ThemeToggle.jsx';
 import { LogIn, AlertTriangle } from 'lucide-react';
 import Logo from './Logo.jsx';
 import { login } from '../lib/live.js';
 
-export default function LoginScreen({ onLogin, onOffline }) {
+export default function LoginScreen({ onLogin }) {
   const [user, setUser] = useState('admin');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -24,7 +25,7 @@ export default function LoginScreen({ onLogin, onOffline }) {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center px-4 py-10">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <form onSubmit={submit} className="card w-full max-w-md animate-reveal overflow-hidden">
         <div className="streak h-2" />
         <div className="flex flex-col items-center p-6 sm:p-8">
@@ -57,15 +58,13 @@ export default function LoginScreen({ onLogin, onOffline }) {
           )}
           <button
             disabled={busy || !password}
-            className="font-display mt-6 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-[#FF9A3D] to-orange text-2xl font-extrabold text-white shadow-[0_10px_24px_rgba(245,130,31,0.35)] disabled:opacity-40"
+            className="font-display mt-6 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-[#C2570A] to-[#A94A06] text-2xl font-extrabold text-white shadow-[0_10px_24px_rgba(245,130,31,0.35)] disabled:opacity-40"
           >
             <LogIn size={26} /> {busy ? 'Checking…' : 'LOG IN'}
           </button>
-          <button type="button" onClick={onOffline} className="mt-4 text-sm font-semibold text-muted underline hover:text-navy">
-            No internet? Run the auction offline (viewers will not update)
-          </button>
         </div>
       </form>
-    </div>
+      <ThemeToggle className="absolute right-3 top-3" />
+    </main>
   );
 }

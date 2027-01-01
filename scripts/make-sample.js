@@ -6,12 +6,11 @@ import { fileURLToPath } from 'node:url';
 
 export function buildSampleWorkbook() {
   const rounds = ['Captain Round', 'Round 1', 'Round 2', 'Round 3', 'Round 4', 'Round 5', 'Round 6'];
-  const cats = ['Captain', 'Batsman', 'Bowler', 'All-Rounder', 'Wicket-Keeper', 'Fast Bowler', 'Spinner'];
   const players = [];
   let n = 1;
-  rounds.forEach((r, ri) => {
+  rounds.forEach((r) => {
     for (let i = 0; i < 5; i++) {
-      players.push({ 'Sr No': n, 'Player Name': `Sample Player ${n}`, Category: cats[ri], 'Follow Up Name': i % 2 ? `Follow ${n}` : '', 'Auction Round': r });
+      players.push({ 'Sr No': n, 'Player Name': `Sample Player ${n}`, Category: r, 'Follow Up Name': i % 2 ? `Follow ${n}` : '' });
       n++;
     }
   });

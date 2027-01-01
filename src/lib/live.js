@@ -8,6 +8,16 @@ export function savedLogin() {
 }
 export function forgetLogin() { localStorage.removeItem(CREDS_KEY); }
 
+/** True only if the server says the login is wrong. No connection keeps the auction running. */
+export async function loginRejected(creds) {
+  try {
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(creds) });
+    return r.status === 401;
+  } catch {
+    return false;
+  }
+}
+
 export async function login(user, password) {
   let r;
   try {

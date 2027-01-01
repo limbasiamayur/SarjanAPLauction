@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Undo2, RotateCcw, Repeat, Crown, CheckCircle2, AlertTriangle, Trophy } from 'lucide-react';
-import { RULES, teamStats } from '../lib/auction.js';
-import { exportResults } from '../lib/excel.js';
+import ThemeToggle from './ThemeToggle.jsx';
+import { BarChart3, Download, Undo2, RotateCcw, Repeat, Crown, CheckCircle2, AlertTriangle, Trophy } from 'lucide-react';
+import { teamStats, squadSize, rulesFor } from '../lib/auction.js';
+import { exportMaster, exportResults } from '../lib/excel.js';
 import { pts, teamColor } from '../lib/theme.js';
 import { ConfirmDialog } from './Modal.jsx';
 import { PlayerAvatar, TeamBadge } from './Avatar.jsx';
+import StatsDialog from './Stats.jsx';
 import Logo from './Logo.jsx';
 import { burst } from './Effects.jsx';
 
-export default function ResultsScreen({ state, dispatch, undo, canUndo, onReset }) {
+export default function ResultsScreen({ log, state, dispatch, undo, canUndo, onReset }) {
   const [askReauction, setAskReauction] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const unsold = state.players.filter((p) => p.status === 'unsold');
   const openSlots = state.teams.some((t) => teamStats(state, t.id).slots > 0);
   const totalSpent = state.teams.reduce((s, t) => s + teamStats(state, t.id).spent, 0);
@@ -36,6 +39,10 @@ export default function ResultsScreen({ state, dispatch, undo, canUndo, onReset 
             </div>
           </div>
           <div className="ml-auto flex flex-wrap gap-2">
+            <ThemeToggle />
+            <button onClick={() => setStatsOpen(true)} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-line px-4 font-semibold text-navy hover:bg-paper">
+              <BarChart3 size={18} /> Statistics
+            </button>
             <button onClick={undo} disabled={!canUndo} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-line px-4 font-semibold text-navy hover:bg-paper disabled:opacity-30">
               <Undo2 size={18} /> Undo
             </button>
@@ -47,13 +54,18 @@ export default function ResultsScreen({ state, dispatch, undo, canUndo, onReset 
         <div className="border-b border-line" />
       </header>
 
+      {statsOpen && <StatsDialog state={state} onClose={() => setStatsOpen(false)} />}
+
       <main className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6">
         <div className="mb-6 flex flex-wrap justify-center gap-3">
           <button
-            onClick={() => exportResults(state)}
-            className="font-display flex min-h-16 items-center gap-3 rounded-2xl bg-gradient-to-b from-[#FF9A3D] to-orange px-8 text-2xl font-extrabold tracking-wide text-white shadow-[0_12px_30px_rgba(245,130,31,0.35)] transition hover:brightness-105 sm:text-3xl"
+            onClick={() => exportMaster(state)}
+            className="font-display flex min-h-16 items-center gap-3 rounded-2xl bg-gradient-to-b from-[#C2570A] to-[#A94A06] px-8 text-2xl font-extrabold tracking-wide text-white shadow-[0_12px_30px_rgba(245,130,31,0.35)] transition hover:brightness-105 sm:text-3xl"
           >
-            <Download size={30} /> DOWNLOAD FINAL EXCEL
+            <Download size={30} /> DOWNLOAD MASTER EXCEL
+          </button>
+          <button onClick={() => exportResults(state, undefined, { log })} className="flex min-h-16 items-center gap-2 rounded-2xl border-2 border-line bg-white px-5 text-lg font-semibold text-navy hover:bg-paper">
+            <Download size={20} /> Full report
           </button>
           {unsold.length > 0 && openSlots && (
             <button
@@ -75,22 +87,31 @@ export default function ResultsScreen({ state, dispatch, undo, canUndo, onReset 
                 <div className="absolute inset-x-0 top-0 h-2" style={{ background: color }} />
                 <div className="flex items-center gap-3">
                   <TeamBadge name={t.name} color={color} size={50} />
-                  <h2 className="font-display text-2xl font-extrabold leading-tight text-balance" style={{ color }}>{t.name}</h2>
+                  <h2 className="team-ink font-display text-2xl font-extrabold leading-tight text-balance" style={{ '--team': color }}>{t.name}</h2>
                 </div>
                 <div className={`mt-2 flex items-center gap-1.5 text-sm font-semibold ${complete ? 'text-win' : 'text-lose'}`}>
                   {complete ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-                  {complete ? `Squad complete · ${RULES.SQUAD_SIZE}/${RULES.SQUAD_SIZE}` : `${st.slots} slot(s) empty`}
+                  {complete ? `Squad complete · ${squadSize(t, st.bought.length)} members` : `${st.slots} slot(s) empty`}
                 </div>
 
                 <ol className="mt-4 space-y-1">
-                  <li className="flex items-center gap-2 rounded-xl bg-paper px-2 py-1.5">
+                  {t.mentor && (
+                    <li className="flex items-center gap-2 rounded-xl bg-paper px-2 py-1.5">
                     <PlayerAvatar name={t.mentor} category="captain" jersey={color} size={34} />
                     <span className="flex-1 font-bold leading-tight text-navy2">{t.mentor}</span>
                     <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-[#B4560C]"><Crown size={13} /> Mentor</span>
                   </li>
+                  )}
+                  {[...(t.captain ? [[t.captain, 'Captain']] : []), ...(t.retained || []).map((n) => [n, 'Retained'])].map(([name, role]) => (
+                    <li key={name} className="flex items-center gap-2 px-2 py-1">
+                      <PlayerAvatar name={name} category={role === 'Captain' ? 'captain' : ''} jersey={color} size={34} />
+                      <span className="flex-1 leading-tight text-navy2">{name}</span>
+                      <span className="shrink-0 text-xs font-semibold text-[#B4560C]">{role}</span>
+                    </li>
+                  ))}
                   {st.bought.map((p) => (
                     <li key={p.id} className="flex items-center gap-2 px-2 py-1">
-                      <PlayerAvatar name={p.name} category={p.category} jersey={color} size={34} />
+                      <PlayerAvatar src={p.photo} name={p.name} category={p.category} jersey={color} size={34} />
                       <span className="flex-1 leading-tight text-navy2">{p.name}</span>
                       <span className="font-display num shrink-0 font-bold text-navy">{pts(p.price)}</span>
                     </li>
@@ -121,7 +142,7 @@ export default function ResultsScreen({ state, dispatch, undo, canUndo, onReset 
             <div className="flex flex-wrap gap-2">
               {unsold.map((p) => (
                 <span key={p.id} className="flex items-center gap-2 rounded-xl bg-paper px-3 py-1.5 text-navy2">
-                  <PlayerAvatar name={p.name} category={p.category} size={28} /> {p.name} <span className="text-sm text-muted">· {p.round}</span>
+                  <PlayerAvatar src={p.photo} name={p.name} category={p.category} size={28} /> {p.name} <span className="text-sm text-muted">· {p.round}</span>
                 </span>
               ))}
             </div>

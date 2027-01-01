@@ -13,9 +13,9 @@ For the auction day you can also run `npm run build` and then `npm run preview`.
 
 ## Auction workflow
 
-1. **IMPORT EXCEL** → check the preview (team names and mentors can be corrected there) → **START AUCTION**.
+1. **Upload the player master and the team master** (two Excel files) → check the preview (to correct anything, edit the file and upload it again) → **Next: Round setup** → set the purse, max players per team, and per category the base price and bid step → **START AUCTION**.
 2. **NEXT PLAYER** → click the team that bought the player → set the **final price** with − / + (it starts at 500, moves only in the rule steps and stops at the team's max bid; there is no typing) → **SOLD** → confirm.
-   There is no UNSOLD button: every player must be sold, and each team buys exactly one player per round. The last player of a round goes to the only team still allowed, at a fixed **1,000** (double the base price) — just press SOLD.
+   There is no UNSOLD button: every player must be sold, and each player category is one round. The last player of a round goes to the only team still allowed, at a fixed **1,000** (double the base price) — just press SOLD.
 3. When every player in the round is sold, click **NEXT ROUND**. After Round 6 click **FINISH AUCTION**.
 4. On the results screen click **DOWNLOAD FINAL EXCEL**.
 
@@ -23,7 +23,7 @@ For the auction day you can also run `npm run build` and then `npm run preview`.
 
 ## Rules enforced
 
-5 teams · 10,000 points each · 1 retained mentor + 7 purchased players · base price 500 ·
+Teams, players and rounds come from the uploaded file; each category in the player master is a round, which goes live only when the auctioneer picks it (its players are then shuffled, and keep that order until it is made inactive); each team buys exactly one player per round, and a squad is at most 8 (captain + retained + rounds). Each team's purse comes from the Round setup screen, one amount for all teams (default 10,000); each round's base price and bid step are set on the Round setup screen after the upload (defaults: 500 and the standard ladder). The team master has `Team Name`, `Captain Name` and `Retained Players` (comma separated); `Retained Mentor` is optional. An `Image` column in the player master takes a web link, or the name of a file placed in `public/photos/`. Mentor, captain and retained players are free and are not auctioned; there is no Captain Round. Optional player columns: `Sabha Attended (Last 8)`, `Last Sabha Attended Date`. Standard
 increments +100 (500–1,900), +250 (2,000–4,750), +500 (5,000+) ·
 Max bid = purse − (slots left after this purchase × 500) ·
 one player per round per team (teams that already bought in this round are greyed out).
@@ -43,7 +43,6 @@ The importer reads column headers (case-insensitive, any order, header row can b
 | Mentor | anything containing `Mentor` or `Retain` |
 
 Supported layouts: a players sheet plus a teams sheet (`Team Name` + `Mentor`), or a single sheet where mentors have category `Mentor` and a `Team` value. Rounds can also come from sheet names (`Round 1` …) or from section rows like `ROUND 2`.
-`sample/Sample APL Data 2026.xlsx` shows the expected layout (regenerate with `node scripts/make-sample.js`).
 
 ## Tests
 

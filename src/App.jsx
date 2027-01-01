@@ -7,18 +7,19 @@ import { ConfirmDialog } from './components/Modal.jsx';
 import { usePublisher } from './lib/live.js';
 
 const STORAGE_KEY = 'apl-auction-2026';
-const MAX_HISTORY = 500;
+const MAX_HISTORY = 100; // undo steps kept; more would fill the browser's storage on a big auction
 
 function loadSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved?.state?.phase) return { state: saved.state, history: saved.history || [] };
+    if (saved?.state?.phase) return { state: saved.state, history: saved.history || [], log: saved.log || [] };
   } catch { /* ignore broken save */ }
-  return { state: initialState(), history: [] };
+  return { state: initialState(), history: [], log: [] };
 }
 
 export default function App({ creds = null, onLogout }) {
-  const [{ state, history }, setStore] = useState(loadSaved);
+  // log: every action with its time. Unlike history, undo does not remove entries.
+  const [{ state, history, log }, setStore] = useState(loadSaved);
   const [message, setMessage] = useState(null); // { text, kind: 'error' | 'ok' }
   const [askReset, setAskReset] = useState(false);
   // What the auctioneer has picked but not sold yet (team + price), shown to viewers.
@@ -28,8 +29,26 @@ export default function App({ creds = null, onLogout }) {
 
   // Save progress after every change.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, history }));
-  }, [state, history]);
+    // If the browser's storage is full, keep the auction and drop the oldest undo steps.
+    for (let keep = history.length; ; keep = Math.floor(keep / 2)) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, history: keep ? history.slice(-keep) : [], log }));
+        return;
+      } catch {
+        if (!keep) {
+          setMessage({ text: 'Progress could not be saved in this browser. Do not refresh the page.', kind: 'error' });
+          return;
+        }
+      }
+    }
+  }, [state, history, log]);
+
+  // A second admin tab in this browser follows this one, instead of overwriting it with old data.
+  useEffect(() => {
+    const sync = (e) => { if (e.key === STORAGE_KEY || e.key === null) setStore(loadSaved()); };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
 
   // Auto-hide messages.
   useEffect(() => {
@@ -37,6 +56,14 @@ export default function App({ creds = null, onLogout }) {
     const t = setTimeout(() => setMessage(null), message.kind === 'error' ? 5000 : 2500);
     return () => clearTimeout(t);
   }, [message]);
+
+  const logged = (text) => [...log, { at: Date.now(), text }];
+  // Some actions do not set their own text, so name them here.
+  const actionText = (action, next) => {
+    if (next.lastAction && next.lastAction !== state.lastAction) return next.lastAction;
+    const words = action.type.toLowerCase().replaceAll('_', ' ');
+    return `${words[0].toUpperCase()}${words.slice(1)}${action.round ? `: ${action.round}` : ''}`;
+  };
 
   const dispatch = (action) => {
     const { state: next, error } = applyAction(state, action);
@@ -47,6 +74,7 @@ export default function App({ creds = null, onLogout }) {
     setStore({
       state: next,
       history: UNDOABLE.has(action.type) ? [...history, state].slice(-MAX_HISTORY) : history,
+      log: UNDOABLE.has(action.type) ? logged(actionText(action, next)) : log,
     });
     setMessage(null);
     return true;
@@ -58,29 +86,37 @@ export default function App({ creds = null, onLogout }) {
       return;
     }
     const prev = history[history.length - 1];
-    setStore({ state: prev, history: history.slice(0, -1) });
+    setStore({ state: prev, history: history.slice(0, -1), log: logged(`Undone: ${state.lastAction || 'last action'}`) });
     setMessage({ text: `Undone: ${state.lastAction || 'last action'}`, kind: 'ok' });
   };
 
   const start = (data) => {
-    setStore({ state: createAuction(data), history: [] });
+    setStore({ state: createAuction(data), history: [], log: [{ at: Date.now(), text: 'Auction started' }] });
   };
 
   const reset = () => {
     localStorage.removeItem(STORAGE_KEY);
-    setStore({ state: initialState(), history: [] });
+    localStorage.removeItem('apl-auction-pick');
+    localStorage.removeItem('apl-setup-step');
+    setStore({ state: initialState(), history: [], log: [] });
     setAskReset(false);
   };
 
   return (
     <div className="min-h-dvh">
-      {state.phase === 'import' && <ImportScreen onStart={start} />}
+      {state.phase === 'import' && <ImportScreen
+          data={state.master}
+          onLogout={onLogout}
+          onLoad={(master) => setStore({ state: { ...initialState(), master }, history: [], log: [] })}
+          onStart={start}
+        />}
       {state.phase === 'auction' && (
         <AuctionScreen
           state={state}
           dispatch={dispatch}
           undo={undo}
           canUndo={history.length > 0}
+          log={log}
           onReset={() => setAskReset(true)}
           onPreview={setPreview}
           liveStatus={liveStatus}
@@ -88,7 +124,7 @@ export default function App({ creds = null, onLogout }) {
         />
       )}
       {state.phase === 'results' && (
-        <ResultsScreen state={state} dispatch={dispatch} undo={undo} canUndo={history.length > 0} onReset={() => setAskReset(true)} />
+        <ResultsScreen log={log} state={state} dispatch={dispatch} undo={undo} canUndo={history.length > 0} onReset={() => setAskReset(true)} />
       )}
 
       {message && (
@@ -111,6 +147,7 @@ export default function App({ creds = null, onLogout }) {
           onConfirm={reset}
         >
           This deletes all imported data, every sale and the saved progress. This cannot be undone.
+          {state.phase === 'results' && ' Viewers keep seeing these final squads until a new auction is started.'}
         </ConfirmDialog>
       )}
     </div>

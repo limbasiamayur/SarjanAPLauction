@@ -105,3 +105,40 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Everything that can be clicked shows the hand. */
+button:not(:disabled), [role='button'], a[href], summary, select, label:has(input[type='file']), input[type='checkbox'], input[type='radio'] { cursor: pointer; }
+
+.team-ink { color: var(--team); }
+
+/* ── Dark theme ── */
+html.dark {
+  color-scheme: dark;
+  --color-paper: #0D1328;
+  --color-line: #2C3760;
+  --color-navy: #B9C7FF;
+  --color-navy2: #EEF1FF;
+  --color-muted: #A5B0D4;
+  --color-win: #4ADE80;
+  --color-lose: #FB7185;
+  --color-surface: #161F3D;
+}
+html.dark body { background-image: none; }
+html.dark .card { background: var(--color-surface); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+html.dark .bg-white { background-color: var(--color-surface); }
+html.dark .bg-white\/90, html.dark .bg-white\/80 { background-color: color-mix(in srgb, var(--color-surface) 92%, transparent); }
+html.dark .bg-navy { background-color: #3B52A8; }
+html.dark .hover\:bg-navy2:hover { background-color: #465FC0; }
+html.dark .board { background: linear-gradient(160deg, #2A3A7C 0%, #1B2552 60%, #131A3C 100%); }
+html.dark .board .text-navy2 { color: #EEF1FF; }
+html.dark .board .text-muted { color: #A5B0D4; }
+html.dark .team-ink { color: color-mix(in srgb, var(--team) 45%, #FFFFFF); }
+html.dark .text-\[\#B4560C\], html.dark .text-\[\#C2410C\], html.dark .text-\[\#9A4A0B\] { color: #FDBA74; }
+html.dark img[src='/apl-logo.png']:not([aria-hidden]) { background: #fff; border-radius: 0.6rem; padding: 2px; }
+html.dark img[src='/apl-logo.png'][aria-hidden] { display: none; }
+
+/* Fit view: a shorter price stepper leaves room for the teams. */
+@media (max-height: 900px) {
+  .fit-panel #final-price { min-height: 2.75rem; font-size: 1.875rem; }
+  .fit-panel .price-note { display: none; }
+}

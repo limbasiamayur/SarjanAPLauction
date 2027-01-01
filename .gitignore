@@ -1,4 +1,6 @@
 node_modules
 dist
+# Admin login for your own computer
+.env*.local
 # Excel lock files
 ~$*

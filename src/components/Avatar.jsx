@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { hash, initials } from '../lib/theme.js';
 
 /** Unique, URL-safe id per rendered SVG (shared ids make one SVG borrow another's colours). */
@@ -12,7 +12,22 @@ const NEUTRAL_JERSEY = ['#5F6B8C', '#4A5578', '#56627F', '#3F4B6E'];
  * Cartoon cricketer avatar generated from the player's name.
  * Batsmen / keepers wear a helmet, everyone else a cap. Jersey = team colour once sold.
  */
-export function PlayerAvatar({ name, category = '', jersey, size = 64, className = '' }) {
+export function PlayerAvatar({ src, square = false, ...props }) {
+  const [failed, setFailed] = useState(''); // a missing photo falls back to the cartoon
+  if (!src || failed === src) return <Cartoon {...props} />;
+  const { name, jersey, size = 64, className = '' } = props;
+  return (
+    <img
+      src={src}
+      alt={name}
+      onError={() => setFailed(src)}
+      style={{ width: size, height: size, borderColor: jersey || 'transparent' }}
+      className={`shrink-0 ${square ? 'rounded-3xl' : 'rounded-full'} border-2 object-cover ${className}`}
+    />
+  );
+}
+
+function Cartoon({ name, category = '', jersey, size = 64, className = '' }) {
   const h = hash(name);
   const skin = SKIN[h % SKIN.length];
   const hair = HAIR[(h >> 3) % HAIR.length];

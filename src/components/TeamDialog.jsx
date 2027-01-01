@@ -1,8 +1,9 @@
 import { Crown } from 'lucide-react';
-import { RULES, teamStats } from '../lib/auction.js';
+import { teamStats, rulesFor } from '../lib/auction.js';
 import { Modal } from './Modal.jsx';
 import { PlayerAvatar, TeamBadge } from './Avatar.jsx';
 import { pts, teamColor } from '../lib/theme.js';
+import TeamMembers from './TeamMembers.jsx';
 
 export default function TeamDialog({ state, team, onClose }) {
   const st = teamStats(state, team.id);
@@ -12,15 +13,20 @@ export default function TeamDialog({ state, team, onClose }) {
       <div className="mb-5 flex items-center gap-3">
         <TeamBadge name={team.name} color={color} size={48} />
         <div>
-          <div className="text-sm text-muted">Mentor (retained)</div>
-          <div className="flex items-center gap-1.5 text-xl font-bold text-navy2"><Crown size={18} className="text-orange" /> {team.mentor}</div>
+          {team.mentor && (
+            <>
+              <div className="text-sm text-muted">Mentor (retained)</div>
+              <div className="flex items-center gap-1.5 text-xl font-bold text-navy2"><Crown size={18} className="text-orange" /> {team.mentor}</div>
+            </>
+          )}
+          <TeamMembers team={team} />
         </div>
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Total spent" value={pts(st.spent)} />
         <Stat label="Purse left" value={pts(st.purse)} />
-        <Stat label="Slots left" value={`${st.slots} / ${RULES.PLAYERS_TO_BUY}`} />
+        <Stat label="Slots left" value={`${st.slots} / ${rulesFor(state).PLAYERS_TO_BUY}`} />
         <Stat label="Max bid now" value={st.slots > 0 ? pts(st.maxBid) : '—'} accent />
       </div>
 
@@ -28,7 +34,7 @@ export default function TeamDialog({ state, team, onClose }) {
         {st.bought.map((p, i) => (
           <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
             <span className="w-5 text-right text-sm text-muted">{i + 1}</span>
-            <PlayerAvatar name={p.name} category={p.category} jersey={color} size={40} />
+            <PlayerAvatar src={p.photo} name={p.name} category={p.category} jersey={color} size={40} />
             <span className="flex-1 leading-tight">
               <span className="block font-semibold text-navy2">{p.name}</span>
               <span className="block text-sm text-muted">{[p.category, p.round].filter(Boolean).join(' · ')}</span>

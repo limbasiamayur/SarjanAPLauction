@@ -1,7 +1,7 @@
 // Visual helpers: team colours and stable per-name variation for avatars.
 
 // Distinct team colours that read well on white and sit with the APL brand.
-export const TEAM_COLORS = ['#2563EB', '#EA580C', '#7C3AED', '#0E8AA8', '#D6336C', '#4D7C0F', '#B45309'];
+export const TEAM_COLORS = ['#1D4ED8', '#B8440A', '#6D28D9', '#0B6E87', '#BE2A5E', '#3F6C0B', '#9A4A07', '#BE123C', '#0F766E', '#4338CA', '#A21CAF', '#475569'];
 
 export function teamColor(state, teamId) {
   const i = state.teams.findIndex((t) => t.id === teamId);
@@ -26,3 +26,13 @@ export function initials(name, max = 2) {
 }
 
 export const pts = (n) => Number(n).toLocaleString('en-IN');
+
+/** Light is the default; the choice is remembered in this browser. */
+export const isDark = () => document.documentElement.classList.contains('dark');
+export function setDark(on) {
+  document.documentElement.classList.toggle('dark', on);
+  try { localStorage.setItem('apl-theme', on ? 'dark' : 'light'); } catch { /* storage full */ }
+}
+export function loadTheme() {
+  try { if (localStorage.getItem('apl-theme') === 'dark') document.documentElement.classList.add('dark'); } catch { /* no storage */ }
+}

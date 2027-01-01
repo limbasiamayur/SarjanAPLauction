@@ -1,19 +1,27 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.jsx';
 import LoginScreen from './components/LoginScreen.jsx';
 import ViewerScreen from './components/ViewerScreen.jsx';
-import { forgetLogin, savedLogin } from './lib/live.js';
+import { forgetLogin, loginRejected, savedLogin } from './lib/live.js';
+import { loadTheme } from './lib/theme.js';
+
+loadTheme();
 
 // /admin → auctioneer (login), everything else → live viewer page.
 const isAdminPage = window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/admin';
 
+// Only a logged-in auctioneer can take actions. Everyone else just watches.
 function Admin() {
   const [creds, setCreds] = useState(savedLogin);
-  const [offline, setOffline] = useState(false);
-  if (!creds && !offline) return <LoginScreen onLogin={setCreds} onOffline={() => setOffline(true)} />;
-  const logout = () => { forgetLogin(); setCreds(null); setOffline(false); };
+  const logout = () => { forgetLogin(); setCreds(null); };
+  // A saved login is checked again: a changed password logs this browser out.
+  useEffect(() => {
+    if (!creds) return;
+    loginRejected(creds).then((rejected) => rejected && logout());
+  }, [creds]);
+  if (!creds) return <LoginScreen onLogin={setCreds} />;
   return <App creds={creds} onLogout={logout} />;
 }
 

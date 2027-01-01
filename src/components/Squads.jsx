@@ -1,23 +1,40 @@
 import { useState } from 'react';
-import { Crown, Search, Users, X, UserPlus } from 'lucide-react';
-import { SQUADS, EXTRAS } from '../lib/squads.js';
-import { TEAM_COLORS } from '../lib/theme.js';
+import { Crown, Search, Users, X } from 'lucide-react';
+import { pts, teamColor } from '../lib/theme.js';
+import { teamStats } from '../lib/auction.js';
 import { PlayerAvatar, TeamBadge } from './Avatar.jsx';
 
-const TEAMS = SQUADS.map((s, i) => ({ ...s, color: TEAM_COLORS[i % TEAM_COLORS.length] }));
-const MEMBERS = TEAMS.reduce((n, s) => n + 2 + s.players.length, 0);
 const has = (name, q) => name.toLowerCase().includes(q);
 
-/** Official team squads: captain, mentor and players of every team, with search and a team filter. */
-export default function Squads({ heading = true }) {
+/** Squads as they stand: mentor from the master data, captain and players as they are bought. */
+function squadsOf(state) {
+  return state.teams.map((t) => {
+    const bought = state.players.filter((p) => p.status === 'sold' && p.soldTo === t.id);
+    const bid = bought.find((p) => p.round === 'Captain Round'); // auctions saved before the team master
+    return {
+      team: t.name,
+      mentor: t.mentor,
+      money: teamStats(state, t.id),
+      photos: Object.fromEntries(state.players.map((p) => [p.name, p.photo])),
+      captain: t.captain || bid?.name || '',
+      retained: t.retained || [],
+      players: [...(t.retained || []), ...bought.filter((p) => p !== bid).map((p) => p.name)],
+      color: teamColor(state, t.id),
+    };
+  });
+}
+
+/** Team squads with search and a team filter. */
+export default function Squads({ state, heading = true }) {
   const [query, setQuery] = useState('');
   const [only, setOnly] = useState(null);
   const q = query.trim().toLowerCase();
 
-  const teams = TEAMS.filter((s) => !only || s.team === only).filter(
+  const all = squadsOf(state);
+  const members = all.reduce((n, s) => n + 1 + (s.captain ? 1 : 0) + s.players.length, 0);
+  const teams = all.filter((s) => !only || s.team === only).filter(
     (s) => !q || has(s.team, q) || [s.captain, s.mentor, ...s.players].some((n) => has(n, q)),
   );
-  const extras = only ? [] : EXTRAS.filter((n) => !q || has(n, q));
 
   return (
     <section className="space-y-4">
@@ -28,7 +45,7 @@ export default function Squads({ heading = true }) {
               <Users size={28} className="text-orange" /> Team squads
             </h2>
             <p className="mt-0.5 text-muted">
-              {TEAMS.length} teams · {MEMBERS} members · {EXTRAS.length} extras
+              {all.length} teams · {members} members
             </p>
           </div>
         )}
@@ -56,7 +73,7 @@ export default function Squads({ heading = true }) {
 
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         <Chip active={!only} onClick={() => setOnly(null)}>All teams</Chip>
-        {TEAMS.map((s) => (
+        {all.map((s) => (
           <Chip key={s.team} active={only === s.team} color={s.color} onClick={() => setOnly(only === s.team ? null : s.team)}>
             {s.team}
           </Chip>
@@ -69,21 +86,7 @@ export default function Squads({ heading = true }) {
         </div>
       )}
 
-      {extras.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-white/70 p-4">
-          <span className="font-display flex items-center gap-2 text-lg font-bold text-navy">
-            <UserPlus size={20} className="text-orange" /> Extra players
-          </span>
-          {extras.map((n) => (
-            <span key={n} className={`flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-3.5 ${q ? 'ring-2 ring-orange/60' : ''}`}>
-              <PlayerAvatar name={n} size={30} />
-              <span className="font-semibold text-navy2"><Hl text={n} q={q} /></span>
-            </span>
-          ))}
-        </div>
-      )}
-
-      {!teams.length && !extras.length && (
+      {!teams.length && (
         <div className="card flex flex-col items-center px-6 py-10 text-center">
           <Search size={34} className="text-muted/60" />
           <p className="font-display mt-2 text-xl font-bold text-navy2">No one called “{query.trim()}”</p>
@@ -97,7 +100,7 @@ export default function Squads({ heading = true }) {
 }
 
 function SquadCard({ squad, q, index }) {
-  const { team, captain, mentor, players, color } = squad;
+  const { team, captain, mentor, retained, players, color, photos, money } = squad;
   return (
     <article className="card flex animate-rise flex-col overflow-hidden" style={{ animationDelay: `${index * 60}ms` }}>
       <header
@@ -110,14 +113,23 @@ function SquadCard({ squad, q, index }) {
           <TeamBadge name={team} color="#ffffff40" size={46} />
           <div className="leading-tight">
             <h3 className="font-display text-2xl font-bold"><Hl text={team} q={q} /></h3>
-            <div className="text-sm font-semibold opacity-85">{players.length + 2} members</div>
+            <div className="text-sm font-semibold opacity-85">{players.length + (mentor ? 1 : 0) + (captain ? 1 : 0)} member{players.length || captain ? 's' : ''}</div>
           </div>
         </div>
       </header>
 
+      <dl className="grid grid-cols-3 gap-2 px-3 pt-3 text-center">
+        {[['Purse left', money.purse], ['Spent', money.spent], ['Max bid', money.slots > 0 ? money.maxBid : null]].map(([label, value]) => (
+          <div key={label} className="rounded-xl bg-paper px-1 py-2">
+            <dt className="text-xs font-semibold text-muted">{label}</dt>
+            <dd className="num font-display text-xl font-bold text-navy2">{value === null ? '—' : pts(value)}</dd>
+          </div>
+        ))}
+      </dl>
+
       <div className="grid grid-cols-2 gap-2 p-3 pb-1">
-        <Leader role="Captain" name={captain} color={color} q={q} />
-        <Leader role="Mentor" name={mentor} color={color} q={q} />
+        {captain && <Leader role="Captain" name={captain} color={color} q={q} />}
+        {mentor && <Leader role="Mentor" name={mentor} color={color} q={q} />}
       </div>
 
       <ol className="p-2 pt-1">
@@ -126,9 +138,10 @@ function SquadCard({ squad, q, index }) {
             key={n}
             className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 ${q && has(n, q) ? 'bg-orange/15' : i % 2 ? '' : 'bg-paper/70'}`}
           >
-            <span className="num w-5 shrink-0 text-right text-sm font-bold" style={{ color }}>{i + 1}</span>
-            <PlayerAvatar name={n} jersey={color} size={32} />
+            <span className="team-ink num w-5 shrink-0 text-right text-sm font-bold" style={{ '--team': color }}>{i + 1}</span>
+            <PlayerAvatar src={photos[n]} name={n} jersey={color} size={32} />
             <span className="leading-tight text-navy2"><Hl text={n} q={q} /></span>
+            {retained.includes(n) && <span className="ml-auto text-xs font-semibold text-[#B4560C]">Retained</span>}
           </li>
         ))}
       </ol>
@@ -153,7 +166,7 @@ function Leader({ role, name, color, q }) {
           {captain ? 'C' : <Crown size={12} />}
         </span>
       </div>
-      <span className="text-[0.68rem] font-bold uppercase tracking-[0.14em]" style={{ color }}>{role}</span>
+      <span className="team-ink text-[0.68rem] font-bold uppercase tracking-[0.14em]" style={{ '--team': color }}>{role}</span>
       <span className="text-sm font-semibold leading-tight text-navy2"><Hl text={name} q={q} /></span>
     </div>
   );
