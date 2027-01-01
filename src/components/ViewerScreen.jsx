@@ -13,22 +13,24 @@ import ThemeToggle from './ThemeToggle.jsx';
 import StatsDialog from './Stats.jsx';
 import PurseBoard from './PurseBoard.jsx';
 import { Modal } from './Modal.jsx';
-import { PhotoOnClick, PlayerAvatar, TeamBadge, CricketBall } from './Avatar.jsx';
+import { PhotoOnClick, ShowPhotos, PlayerAvatar, TeamBadge, CricketBall } from './Avatar.jsx';
 import { AnimatedNumber, RoundBanner, SoldCelebration } from './Effects.jsx';
 import { ReactionBar } from './Reactions.jsx';
 import TeamMembers from './TeamMembers.jsx';
 
 /** Read-only live page for participants. Polls the feed the auctioneer publishes. */
 export default function ViewerScreen() {
+  const { feed, error } = useLiveFeed();
   return (
     <PhotoOnClick.Provider value>
-      <Viewer />
+      <ShowPhotos.Provider value={Boolean(feed?.photos)}>
+        <Viewer feed={feed} error={error} />
+      </ShowPhotos.Provider>
     </PhotoOnClick.Provider>
   );
 }
 
-function Viewer() {
-  const { feed, error } = useLiveFeed();
+function Viewer({ feed, error }) {
   const state = feed?.state || null;
   const preview = feed?.preview || null;
 
@@ -56,7 +58,7 @@ function Viewer() {
   if (!feed?.live || !state) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-white px-6 text-center">
-        <Logo size="md" />
+        <Logo size="xl" />
         <p className="text-xl font-semibold text-navy">{error ? 'Reconnecting…' : 'The live auction will appear here soon.'}</p>
       </div>
     );
@@ -84,7 +86,7 @@ function Viewer() {
         {results && <h1 className="sr-only">Final squads</h1>}
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <Logo size="sm" />
+            <Logo size="header" />
             <div className="hidden border-l border-line pl-3 leading-tight sm:block">
               <div className="font-display text-lg font-bold text-navy">Player Auction</div>
               <div className="text-sm text-muted">Season 2026</div>
@@ -273,7 +275,7 @@ function PreAuction({ master }) {
       <section className="relative overflow-hidden bg-white py-8">
         <div className="streak absolute inset-x-0 top-0 h-2" />
         <div className="mx-auto flex max-w-3xl flex-col items-center px-4 text-center">
-          <Logo size="md" />
+          <Logo size="lg" />
         </div>
         <div className="streak absolute inset-x-0 bottom-0 h-1" />
       </section>

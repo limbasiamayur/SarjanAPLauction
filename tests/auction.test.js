@@ -555,3 +555,17 @@ test('unsold players are counted and can be auctioned again in the same round', 
   s.ok('ACTIVATE_ROUND', { round: 'R-one' }); // the unsold player comes back
   assert.deepEqual([roundCounts(s.state).waiting, s.state.rounds.length], [1, 2]);
 });
+
+test('team master: the column after captain and retained player holds the picture', () => {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Team Name', 'Captain Name', 'Captain Image', 'Retained Player', 'Retained Player Image'],
+    ['A', 'Cap A', 'https://drive.google.com/file/d/abcdefghijkl/view', 'Ret A', 'https://example.com/r.jpg'],
+    ['B', 'Cap B', '', 'Ret B', ''],
+  ]), 'Teams');
+  const [a, b] = parseTeamMaster(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+  assert.deepEqual(a.retained, ['Ret A']);
+  assert.equal(a.photos['Cap A'], 'https://drive.google.com/thumbnail?id=abcdefghijkl&sz=w800');
+  assert.equal(a.photos['Ret A'], 'https://example.com/r.jpg');
+  assert.deepEqual(b.photos, {});
+});

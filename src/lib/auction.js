@@ -217,7 +217,7 @@ export function createAuction({ teams, players, roundRules = {}, squadSize }) {
     squadSize: squadSize ?? RULES.SQUAD_MAX,
     rounds,
     roundRules,
-    teams: teams.map((t, i) => ({ id: `t${i}`, name: t.name, mentor: t.mentor || '', captain: t.captain || '', retained: t.retained || [], purse: t.purse ?? RULES.PURSE })),
+    teams: teams.map((t, i) => ({ id: `t${i}`, name: t.name, mentor: t.mentor || '', captain: t.captain || '', retained: t.retained || [], photos: t.photos || {}, purse: t.purse ?? RULES.PURSE })),
     players: players.map((p, i) => ({
       id: `p${i}`,
       name: p.name,

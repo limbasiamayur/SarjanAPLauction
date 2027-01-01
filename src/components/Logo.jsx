@@ -5,10 +5,10 @@ import { useState } from 'react';
  */
 export default function Logo({ size = 'md', className = '' }) {
   const [missing, setMissing] = useState(false);
-  const h = { sm: 'h-14', md: 'h-24', lg: 'h-48 sm:h-64' }[size];
+  const h = { sm: 'h-14', header: 'h-20 sm:h-24', md: 'h-24', lg: 'h-48 sm:h-64', xl: 'w-[min(90vw,60vh,36rem)]' }[size];
   if (!missing)
-    return <img src="/apl-logo.png" alt="Atmiya Premier League" className={`${h} w-auto object-contain ${className}`} onError={() => setMissing(true)} />;
-  const big = size === 'lg';
+    return <img src="/apl-logo.png" alt="Atmiya Premier League" className={`${h} ${size === 'xl' ? 'h-auto' : 'w-auto'} object-contain ${className}`} onError={() => setMissing(true)} />;
+  const big = size === 'lg' || size === 'xl';
   return (
     <div className={`flex flex-col leading-none ${big ? 'items-center' : ''} ${className}`} aria-label="Atmiya Premier League">
       <span className={`font-display font-extrabold tracking-wide text-navy ${big ? 'text-6xl sm:text-8xl' : size === 'md' ? 'text-3xl' : 'text-2xl'}`}>ATMIYA</span>

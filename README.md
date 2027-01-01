@@ -23,7 +23,7 @@ For the auction day you can also run `npm run build` and then `npm run preview`.
 
 ## Rules enforced
 
-Teams, players and rounds come from the uploaded file; each category in the player master is a round, which goes live only when the auctioneer picks it (its players are then shuffled, and keep that order until it is made inactive); each team buys exactly one player per round, and a squad is at most 8 (captain + retained + rounds). Each team's purse comes from the Round setup screen, one amount for all teams (default 10,000); each round's base price and bid step are set on the Round setup screen after the upload (defaults: 500 and the standard ladder). The team master has `Team Name`, `Captain Name` and `Retained Players` (comma separated); `Retained Mentor` is optional. An `Image` column in the player master takes a web link, or the name of a file placed in `public/photos/`. Mentor, captain and retained players are free and are not auctioned; there is no Captain Round. Optional player columns: `Sabha Attended (Last 8)`, `Last Sabha Attended Date`. Standard
+Teams, players and rounds come from the uploaded file; each category in the player master is a round, which goes live only when the auctioneer picks it (its players are then shuffled, and keep that order until it is made inactive); each team buys exactly one player per round, and a squad is at most 8 (captain + retained + rounds). Each team's purse comes from the Round setup screen, one amount for all teams (default 10,000); each round's base price and bid step are set on the Round setup screen after the upload (defaults: 500 and the standard ladder). The team master has `Team Name`, `Captain Name` and `Retained Players` (comma separated); `Retained Mentor` is optional. An `Image` column in the player master takes a web link, or the name of a file placed in `public/photos/`. Mentor, captain and retained players are free and are not auctioned; there is no Captain Round. Optional player columns: `Sabha Attended (Nov-Dec, of 9)`, `Last Sabha Attended Date`. Standard
 increments +100 (500–1,900), +250 (2,000–4,750), +500 (5,000+) ·
 Max bid = purse − (slots left after this purchase × 500) ·
 one player per round per team (teams that already bought in this round are greyed out).
@@ -47,3 +47,13 @@ Supported layouts: a players sheet plus a teams sheet (`Team Name` + `Mentor`), 
 ## Tests
 
 `npm test` checks the bid ladder, reserve/max-bid rule, full-squad block, a complete 35-player auction, undo, re-auction and the Excel export.
+
+## Reset and backup
+
+**Reset auction** asks for the admin password again. Before clearing, it saves a backup in the browser (last 3 resets) and downloads an Excel copy. To bring an auction back, press **Restore** on the import screen in the same browser.
+
+## Player photos
+
+Photos are off by default and everyone sees a cartoon. Press **Photos: OFF (tap to show)** on the admin screen to load them (viewers still tap to open one). A player with no image, or a link that does not open, shows the cartoon. Google Drive files must be shared as **Anyone with the link**.
+
+For captains and retained players, put the picture link in the column right after the name in the team master: `Team Name | Captain Name | Captain Image | Retained Player | Retained Player Image`.

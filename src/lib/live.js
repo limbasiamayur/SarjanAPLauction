@@ -39,14 +39,14 @@ export async function login(user, password) {
  * Retries every 3 s while it fails.
  * Returns 'off' (not logged in), 'sending', 'live', 'error' or 'denied' (wrong password).
  */
-export function usePublisher(creds, state, preview, live) {
+export function usePublisher(creds, state, preview, live, photos) {
   const [status, setStatus] = useState(creds ? 'sending' : 'off');
   const box = useRef({ data: null, version: 0, sent: 0, busy: false, timer: null, creds: null });
   const b = box.current;
   b.creds = creds;
 
   useEffect(() => {
-    b.data = { state, preview, live, playerId: state.phase === 'auction' ? currentPlayer(state)?.id ?? null : null };
+    b.data = { state, preview, live, photos, playerId: state.phase === 'auction' ? currentPlayer(state)?.id ?? null : null };
     b.version += 1;
     if (!creds) { setStatus('off'); return; }
 
@@ -76,7 +76,7 @@ export function usePublisher(creds, state, preview, live) {
     };
     clearTimeout(b.timer);
     b.timer = setTimeout(pump, 200);
-  }, [b, creds, state, preview, live]);
+  }, [b, creds, state, preview, live, photos]);
 
   useEffect(() => () => clearTimeout(b.timer), [b]);
   return status;

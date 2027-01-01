@@ -62,24 +62,42 @@ export function parseTeamMaster(arrayBuffer) {
     if (head < 0) continue;
     const keys = rows[head].map(key);
     const find = (test) => keys.findIndex(test);
-    const mentorCol = find((k) => k.includes('mentor'));
-    const captainCol = find((k) => k.includes('captain'));
+    const isImage = (k) => /image|photo|pic|path|url|link|drive/.test(k);
+    // The picture of a captain or retained player sits in the column right after the name.
+    const imageAfter = (i) => (i >= 0 && keys.length > i + 1 && (isImage(keys[i + 1]) || !keys[i + 1]) ? i + 1 : -1);
+    const mentorCol = find((k) => k.includes('mentor') && !isImage(k));
+    const captainCol = find((k) => k.includes('captain') && !isImage(k));
+    const captainImageCol = imageAfter(captainCol);
     const purseCol = find((k) => k.includes('purse') || k.includes('budget'));
     // One cell with names separated by commas or new lines, several "Retained Player n" columns, or both.
-    const retainCols = keys.map((k, i) => (k.includes('retain') && !k.includes('mentor') ? i : -1)).filter((i) => i >= 0);
-    const teamCol = find((k, i) => /team|franchise/.test(k) && !/purse|budget|captain|mentor|retain/.test(k));
+    const retainCols = keys.map((k, i) => (k.includes('retain') && !k.includes('mentor') && !isImage(k) ? i : -1)).filter((i) => i >= 0);
+    const teamCol = find((k, i) => /team|franchise/.test(k) && !/purse|budget|captain|mentor|retain/.test(k) && !isImage(k));
     if (teamCol < 0) continue;
     let last = null;
     for (const r of rows.slice(head + 1)) {
       const name = clean(r[teamCol]);
       // A row without a team name adds more retained players to the team above it.
-      const team = name ? teams.get(name.toLowerCase()) || { name, mentor: '', captain: '', retained: [] } : last;
+      const team = name ? teams.get(name.toLowerCase()) || { name, mentor: '', captain: '', retained: [], photos: {} } : last;
       if (!team) continue;
       if (mentorCol >= 0) team.mentor ||= clean(r[mentorCol]);
       if (captainCol >= 0) team.captain ||= clean(r[captainCol]);
       const purse = purseCol >= 0 ? toNumber(r[purseCol]) : undefined;
       if (purse !== undefined) team.purse = purse;
-      team.retained.push(...retainCols.flatMap((i) => String(r[i] ?? '').split(/[,;\n]/).map(clean).filter(Boolean)));
+      const captainImage = captainImageCol >= 0 ? toPhotoUrl(r[captainImageCol]) : '';
+      if (captainImage && clean(r[captainCol])) team.photos[clean(r[captainCol])] = captainImage;
+      for (const i of retainCols) {
+        const names = String(r[i] ?? '').split(/[,;\n]/).map(clean);
+        // Several names in one cell take the pictures in the same order.
+        const imageCol = imageAfter(i);
+        const cell = imageCol >= 0 ? clean(r[imageCol]) : '';
+        const images = names.length > 1 ? String(r[imageCol] ?? '').split(/[,;\n]/) : [cell];
+        names.forEach((n, j) => {
+          if (!n) return;
+          team.retained.push(n);
+          const url = toPhotoUrl(images[j]);
+          if (url) team.photos[n] = url;
+        });
+      }
       teams.set(team.name.toLowerCase(), team);
       last = team;
     }
@@ -92,7 +110,7 @@ export function toPhotoUrl(value) {
   const v = clean(value).replace(/^"|"$/g, '');
   if (!v) return '';
   // A Google Drive share link is turned into a direct, resized image (the file must be "Anyone with the link").
-  const drive = v.match(/^https?:\/\/drive\.google\.com\/(?:file\/d\/|(?:open|uc|thumbnail)\?(?:[^#]*&)?id=)([\w-]{10,})/i);
+  const drive = v.match(/^https?:\/\/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|(?:open|uc|thumbnail)\?(?:[^#]*&)?id=)([\w-]{10,})/i);
   if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w800`;
   if (/^(https?:|data:)/i.test(v)) return v;
   return '/photos/' + encodeURIComponent(v.split(/[\\/]/).pop());
@@ -237,7 +255,7 @@ export function parseWorkbook(arrayBuffer) {
 }
 
 const MASTER_KEY = 'apl-master-sheet';
-const MASTER_HEADER = ['Player Name', 'Category', 'Follow Up Name', 'Image', 'Sabha Attended (Last 8)', 'Last Sabha Attended Date'];
+const MASTER_HEADER = ['Player Name', 'Category', 'Follow Up Name', 'Image', 'Sabha Attended (Nov-Dec, of 9)', 'Last Sabha Attended Date'];
 
 /** The uploaded player master as it is, every column included, for the download after the auction. */
 export function readMasterSheet(arrayBuffer) {
@@ -293,7 +311,7 @@ export function masterRows(state, master = savedMasterSheet()) {
   for (const r of uploaded?.rows || []) if (!source.has(same(r[nameCol]))) source.set(same(r[nameCol]), r);
   const fromPlayer = (p) => ({
     'Player Name': p.name, Category: p.category, 'Follow Up Name': p.followUp, Image: p.photo?.startsWith('data:') ? '' : p.photo,
-    'Sabha Attended (Last 8)': p.sabhaCount, 'Last Sabha Attended Date': p.lastSabha,
+    'Sabha Attended (Nov-Dec, of 9)': p.sabhaCount, 'Last Sabha Attended Date': p.lastSabha,
   });
 
   const used = new Set();
@@ -306,7 +324,11 @@ export function masterRows(state, master = savedMasterSheet()) {
     out.push({ ...(source.get(k) || fallback), [teamCol]: team, [priceCol]: price });
   };
   for (const t of state.teams) {
-    const member = (name, role) => name && add(name, { [nameCol]: name, [categoryCol]: role }, t.name, role);
+    const member = (name, role) => {
+      if (!name) return;
+      const photo = t.photos?.[name];
+      add(name, { [nameCol]: name, [categoryCol]: role, ...(photo && !photo.startsWith('data:') && header.includes('Image') && { Image: photo }) }, t.name, role);
+    };
     member(t.captain, 'Captain');
     (t.retained || []).forEach((n) => member(n, 'Retained'));
     member(t.mentor, 'Mentor');
@@ -383,7 +405,7 @@ export function exportResults(state, fileName = 'APL Auction 2026 - Final Result
   // 4. Complete player list.
   const all = state.players.map((p) => ({
     Player: p.name, Category: p.category, 'Follow-up': p.followUp, Image: p.photo?.startsWith('data:') ? '(picture stored in the app)' : p.photo,
-    'Sabha Attended (Last 8)': p.sabhaCount, 'Last Sabha Attended': p.lastSabha, Round: roundOf(p),
+    'Sabha Attended (Nov-Dec, of 9)': p.sabhaCount, 'Last Sabha Attended': p.lastSabha, Round: roundOf(p),
     Status: p.status.toUpperCase(), Team: p.soldTo ? state.teams.find((t) => t.id === p.soldTo)?.name : '',
     'Sold Price': p.status === 'sold' ? p.price : '',
   }));
@@ -480,5 +502,5 @@ export function downloadPlayerTemplate() {
 }
 
 export function downloadTeamTemplate() {
-  writeTemplate('Teams', [['Team Name', 'Captain Name', 'Retained Players']], 'APL team master template.xlsx');
+  writeTemplate('Teams', [['Team Name', 'Captain Name', 'Captain Image', 'Retained Player', 'Retained Player Image']], 'APL team master template.xlsx');
 }

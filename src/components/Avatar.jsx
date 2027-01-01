@@ -12,6 +12,9 @@ const NEUTRAL_JERSEY = ['#5F6B8C', '#4A5578', '#56627F', '#3F4B6E'];
 /** On the viewer page a photo is downloaded only after it is tapped. */
 export const PhotoOnClick = createContext(false);
 
+/** Photos are loaded only after the auctioneer switches them on; until then everyone sees cartoons. */
+export const ShowPhotos = createContext(false);
+
 /**
  * Cartoon cricketer avatar generated from the player's name.
  * Batsmen / keepers wear a helmet, everyone else a cap. Jersey = team colour once sold.
@@ -20,7 +23,8 @@ export function PlayerAvatar({ src, square = false, ...props }) {
   const [failed, setFailed] = useState(''); // a missing photo falls back to the cartoon
   const onClickOnly = useContext(PhotoOnClick);
   const [open, setOpen] = useState(false);
-  if (!src || failed === src) return <Cartoon {...props} />;
+  const show = useContext(ShowPhotos);
+  if (!show || !src || failed === src) return <Cartoon {...props} />;
   if (onClickOnly) {
     const { size = 64 } = props;
     return (

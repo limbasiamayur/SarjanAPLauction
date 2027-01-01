@@ -52,7 +52,7 @@ export default function ImportScreen({ data, onLoad, onStart, onLogout }) {
 
   const start = () =>
     onStart({
-      teams: teams.map((t) => ({ name: t.name.trim(), mentor: t.mentor.trim(), captain: t.captain.trim(), retained: t.retained, purse: data.purse })),
+      teams: teams.map((t) => ({ name: t.name.trim(), mentor: t.mentor.trim(), captain: t.captain.trim(), retained: t.retained, photos: t.photos, purse: data.purse })),
       players: merged.players,
       roundRules: data.roundRules,
       squadSize: data.squadSize,
@@ -180,7 +180,7 @@ export function PlayersByRound({ players, rounds }) {
         columns={[
           { label: 'Player', value: (p) => p.name, cell: (p) => <span className="flex items-center gap-2"><PlayerAvatar src={p.photo} name={p.name} category={p.category} size={30} />{p.name}</span> },
           { label: 'Round', value: (p) => p.round },
-          { label: 'Sabha (last 8)', value: (p) => (Number.isNaN(Number.parseFloat(p.sabhaCount)) ? null : Number.parseFloat(p.sabhaCount)), cell: (p) => p.sabhaCount || '—' },
+          { label: 'Sabha (Nov-Dec, of 9)', value: (p) => (Number.isNaN(Number.parseFloat(p.sabhaCount)) ? null : Number.parseFloat(p.sabhaCount)), cell: (p) => p.sabhaCount || '—' },
           { label: 'Last attended', value: (p) => Date.parse(p.lastSabha) || null, cell: (p) => p.lastSabha || '—' },
           { label: 'Follow-up', value: (p) => p.followUp },
         ]}

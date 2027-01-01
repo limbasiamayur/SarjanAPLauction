@@ -15,7 +15,7 @@ function squadsOf(state) {
       team: t.name,
       mentor: t.mentor,
       money: teamStats(state, t.id),
-      photos: Object.fromEntries(state.players.map((p) => [p.name, p.photo])),
+      photos: { ...Object.fromEntries(state.players.map((p) => [p.name, p.photo])), ...t.photos },
       captain: t.captain || bid?.name || '',
       retained: t.retained || [],
       players: [...(t.retained || []), ...bought.filter((p) => p !== bid).map((p) => p.name)],
@@ -128,7 +128,7 @@ function SquadCard({ squad, q, index }) {
       </dl>
 
       <div className="grid grid-cols-2 gap-2 p-3 pb-1">
-        {captain && <Leader role="Captain" name={captain} color={color} q={q} />}
+        {captain && <Leader role="Captain" name={captain} src={photos[captain]} color={color} q={q} />}
         {mentor && <Leader role="Mentor" name={mentor} color={color} q={q} />}
       </div>
 
@@ -149,7 +149,7 @@ function SquadCard({ squad, q, index }) {
   );
 }
 
-function Leader({ role, name, color, q }) {
+function Leader({ role, name, src, color, q }) {
   const captain = role === 'Captain';
   return (
     <div
@@ -157,7 +157,7 @@ function Leader({ role, name, color, q }) {
       style={{ background: `${color}12`, border: `1px solid ${color}33` }}
     >
       <div className="relative">
-        <PlayerAvatar name={name} category={captain ? 'captain' : ''} jersey={color} size={54} />
+        <PlayerAvatar src={src} name={name} category={captain ? 'captain' : ''} jersey={color} size={54} />
         <span
           className="absolute -bottom-0.5 -right-1 grid h-6 w-6 place-items-center rounded-full border-2 border-white text-xs font-extrabold text-white"
           style={{ background: captain ? color : '#F5821F' }}

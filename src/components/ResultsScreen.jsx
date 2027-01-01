@@ -104,7 +104,7 @@ export default function ResultsScreen({ log, state, dispatch, undo, canUndo, onR
                   )}
                   {[...(t.captain ? [[t.captain, 'Captain']] : []), ...(t.retained || []).map((n) => [n, 'Retained'])].map(([name, role]) => (
                     <li key={name} className="flex items-center gap-2 px-2 py-1">
-                      <PlayerAvatar name={name} category={role === 'Captain' ? 'captain' : ''} jersey={color} size={34} />
+                      <PlayerAvatar src={t.photos?.[name]} name={name} category={role === 'Captain' ? 'captain' : ''} jersey={color} size={34} />
                       <span className="flex-1 leading-tight text-navy2">{name}</span>
                       <span className="shrink-0 text-xs font-semibold text-[#B4560C]">{role}</span>
                     </li>

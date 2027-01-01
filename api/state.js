@@ -27,11 +27,12 @@ export default async function handler(req, res) {
         const current = await readFeed();
         const old = current && JSON.parse(current);
         if (old?.state?.phase === 'results') {
-          if (Boolean(old.live) !== Boolean(body.live)) await writeFeed(JSON.stringify({ ...old, live: Boolean(body.live), at: Date.now() }));
+          const switches = { live: Boolean(body.live), photos: Boolean(body.photos) };
+          if (Boolean(old.live) !== switches.live || Boolean(old.photos) !== switches.photos) await writeFeed(JSON.stringify({ ...old, ...switches, at: Date.now() }));
           return send(res, 200, { ok: true, kept: true });
         }
       }
-      const feed = { state: body.state, preview: body.preview || null, live: Boolean(body.live), playerId: body.playerId ?? null, at: Date.now() };
+      const feed = { state: body.state, preview: body.preview || null, live: Boolean(body.live), photos: Boolean(body.photos), playerId: body.playerId ?? null, at: Date.now() };
       await writeFeed(JSON.stringify(feed));
       return send(res, 200, { ok: true, at: feed.at });
     }

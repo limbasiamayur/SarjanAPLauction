@@ -3,8 +3,12 @@ import { applyAction, createAuction, initialState, UNDOABLE } from './lib/auctio
 import ImportScreen from './components/ImportScreen.jsx';
 import AuctionScreen from './components/AuctionScreen.jsx';
 import ResultsScreen from './components/ResultsScreen.jsx';
-import { ConfirmDialog } from './components/Modal.jsx';
+import ResetDialog from './components/ResetDialog.jsx';
+import BackupBar from './components/BackupBar.jsx';
+import { saveBackup } from './lib/backup.js';
+import { exportResults } from './lib/excel.js';
 import { ViewerControl } from './components/Reactions.jsx';
+import { ShowPhotos } from './components/Avatar.jsx';
 import { usePublisher } from './lib/live.js';
 
 const STORAGE_KEY = 'apl-auction-2026';
@@ -29,7 +33,11 @@ export default function App({ creds = null, onLogout }) {
   // Viewers see nothing but the logo until the auctioneer switches them on.
   const [viewersLive, setViewersLive] = useState(() => localStorage.getItem('apl-viewers-live') === '1');
   useEffect(() => { localStorage.setItem('apl-viewers-live', viewersLive ? '1' : '0'); }, [viewersLive]);
-  const liveStatus = usePublisher(creds, state, preview, viewersLive);
+  // Player photos (Google Drive or other links) load only when switched on.
+  const [photos, setPhotos] = useState(() => localStorage.getItem('apl-photos') === '1');
+  useEffect(() => { localStorage.setItem('apl-photos', photos ? '1' : '0'); }, [photos]);
+  const liveStatus = usePublisher(creds, state, preview, viewersLive, photos);
+  const controls = { live: viewersLive, onToggle: () => setViewersLive((v) => !v), photos, onTogglePhotos: () => setPhotos((v) => !v) };
 
   // Save progress after every change.
   useEffect(() => {
@@ -99,6 +107,16 @@ export default function App({ creds = null, onLogout }) {
   };
 
   const reset = () => {
+    // No backup, no delete.
+    if (!saveBackup({ state, log })) {
+      setAskReset(false);
+      setMessage({ text: 'Backup could not be saved, so nothing was deleted. Download the Excel first.', kind: 'error' });
+      return;
+    }
+    try {
+      const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }).replace(/[^a-zA-Z0-9]+/g, '-');
+      exportResults(state, `APL Auction 2026 - Backup ${stamp}.xlsx`, { log });
+    } catch { /* the copy in this browser is already saved */ }
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem('apl-auction-pick');
     localStorage.removeItem('apl-setup-step');
@@ -106,8 +124,14 @@ export default function App({ creds = null, onLogout }) {
     setAskReset(false);
   };
 
+  const restore = (backup) => {
+    setStore({ state: backup.state, history: [], log: [...(backup.log || []), { at: Date.now(), text: 'Restored from backup' }] });
+  };
+
   return (
+    <ShowPhotos.Provider value={photos}>
     <div className="min-h-dvh">
+      {state.phase === 'import' && <BackupBar onRestore={restore} />}
       {state.phase === 'import' && <ImportScreen
           data={state.master}
           onLogout={onLogout}
@@ -124,7 +148,7 @@ export default function App({ creds = null, onLogout }) {
           onReset={() => setAskReset(true)}
           onPreview={setPreview}
           liveStatus={liveStatus}
-          viewerControl={creds && <ViewerControl inline live={viewersLive} onToggle={() => setViewersLive((v) => !v)} />}
+          viewerControl={creds && <ViewerControl inline {...controls} />}
           onLogout={onLogout}
         />
       )}
@@ -132,7 +156,7 @@ export default function App({ creds = null, onLogout }) {
         <ResultsScreen log={log} state={state} dispatch={dispatch} undo={undo} canUndo={history.length > 0} onReset={() => setAskReset(true)} />
       )}
 
-      {creds && state.phase !== 'auction' && <ViewerControl live={viewersLive} onToggle={() => setViewersLive((v) => !v)} />}
+      {creds && state.phase !== 'auction' && <ViewerControl {...controls} />}
 
       {message && (
         <div
@@ -146,17 +170,14 @@ export default function App({ creds = null, onLogout }) {
       )}
 
       {askReset && (
-        <ConfirmDialog
-          title="Reset auction?"
-          danger
-          confirmText="YES, RESET"
+        <ResetDialog
+          password={creds?.password}
+          note={state.phase === 'results' ? ' Viewers keep seeing these final squads until a new auction is started.' : ''}
           onCancel={() => setAskReset(false)}
           onConfirm={reset}
-        >
-          This deletes all imported data, every sale and the saved progress. This cannot be undone.
-          {state.phase === 'results' && ' Viewers keep seeing these final squads until a new auction is started.'}
-        </ConfirmDialog>
+        />
       )}
     </div>
+    </ShowPhotos.Provider>
   );
 }
