@@ -48,6 +48,10 @@ export default function App({ creds = null, onLogout }) {
   const [done, setDone] = useState(() => localStorage.getItem('apl-auction-done') === '1');
   useEffect(() => { localStorage.setItem('apl-auction-done', done ? '1' : '0'); }, [done]);
 
+  // Whether viewers may create their own player image. On unless the auctioneer switches it off.
+  const [cards, setCards] = useState(() => localStorage.getItem('apl-cards') !== '0');
+  useEffect(() => { localStorage.setItem('apl-cards', cards ? '1' : '0'); }, [cards]);
+
   // On opening: first the crash-safe copy on this computer, then the copy online.
   // Nothing is sent online until both are checked, so old data never replaces newer data.
   const [diskChecked, setDiskChecked] = useState(false);
@@ -88,7 +92,7 @@ export default function App({ creds = null, onLogout }) {
     return () => { stop = true; clearTimeout(timer); };
   }, [diskChecked, onlineChecked, taken, creds]);
 
-  const liveStatus = usePublisher(onlineChecked && !taken ? creds : null, state, preview, viewersLive, photos, savedAt, log, history, done);
+  const liveStatus = usePublisher(onlineChecked && !taken ? creds : null, state, preview, viewersLive, photos, savedAt, log, history, done, cards);
   useEffect(() => { if (liveStatus === 'taken') setTaken(true); }, [liveStatus]);
   // Notice within a few seconds when another computer takes control.
   useEffect(() => {
@@ -96,7 +100,7 @@ export default function App({ creds = null, onLogout }) {
     const t = setInterval(() => { controlLost(creds).then((lost) => { if (lost) setTaken(true); }).catch(() => {}); }, 4000);
     return () => clearInterval(t);
   }, [creds, onlineChecked, taken]);
-  const controls = { live: viewersLive, onToggle: () => setViewersLive((v) => !v), photos, onTogglePhotos: () => setPhotos((v) => !v), done,
+  const controls = { live: viewersLive, onToggle: () => setViewersLive((v) => !v), photos, onTogglePhotos: () => setPhotos((v) => !v), done, cards, onToggleCards: () => setCards((v) => !v),
     // Announcing also switches the viewer page on, or nobody would see it.
     onToggleDone: () => { if (!done) setViewersLive(true); setDone(!done); } };
 
@@ -204,6 +208,7 @@ export default function App({ creds = null, onLogout }) {
     setViewersLive(Boolean(copy.live));
     setPhotos(Boolean(copy.photos));
     setDone(Boolean(copy.done));
+    setCards(copy.cards !== false);
   };
   const loadResults = ({ state: finished, log: past, file }) => {
     if (state.phase !== 'import') saveBackup({ state, log });

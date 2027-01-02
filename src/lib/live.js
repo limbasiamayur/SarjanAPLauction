@@ -74,14 +74,14 @@ export async function controlLost(creds) {
  * Returns 'off' (not logged in), 'sending', 'live', 'error', 'taken' (another computer has control)
  * or 'denied' (wrong password).
  */
-export function usePublisher(creds, state, preview, live, photos, savedAt, log, history, done) {
+export function usePublisher(creds, state, preview, live, photos, savedAt, log, history, done, cards) {
   const [status, setStatus] = useState(creds ? 'sending' : 'off');
   const box = useRef({ data: null, version: 0, sent: 0, busy: false, timer: null, creds: null });
   const b = box.current;
   b.creds = creds;
 
   useEffect(() => {
-    b.data = { state, preview, live, photos, done, savedAt, log, history: history?.slice(-5), playerId: state.phase === 'auction' ? currentPlayer(state)?.id ?? null : null };
+    b.data = { state, preview, live, photos, done, cards, savedAt, log, history: history?.slice(-5), playerId: state.phase === 'auction' ? currentPlayer(state)?.id ?? null : null };
     b.version += 1;
     if (!creds) { setStatus('off'); return; }
 
@@ -114,7 +114,7 @@ export function usePublisher(creds, state, preview, live, photos, savedAt, log, 
     };
     clearTimeout(b.timer);
     b.timer = setTimeout(pump, 200);
-  }, [b, creds, state, preview, live, photos, savedAt, log, history, done]);
+  }, [b, creds, state, preview, live, photos, savedAt, log, history, done, cards]);
 
   useEffect(() => () => clearTimeout(b.timer), [b]);
   return status;

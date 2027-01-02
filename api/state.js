@@ -49,12 +49,12 @@ export default async function handler(req, res) {
         const current = await readFeed();
         const old = current && JSON.parse(current);
         if (old?.state?.phase === 'results') {
-          const switches = { live: Boolean(body.live), photos: Boolean(body.photos), done: Boolean(body.done) };
-          if (Boolean(old.live) !== switches.live || Boolean(old.photos) !== switches.photos || Boolean(old.done) !== switches.done) if (!(await publishFeed(device, JSON.stringify({ ...old, ...switches, at: Date.now() })))) return taken();
+          const switches = { live: Boolean(body.live), photos: Boolean(body.photos), done: Boolean(body.done), cards: body.cards !== false };
+          if (Boolean(old.live) !== switches.live || Boolean(old.photos) !== switches.photos || Boolean(old.done) !== switches.done || (old.cards !== false) !== switches.cards) if (!(await publishFeed(device, JSON.stringify({ ...old, ...switches, at: Date.now() })))) return taken();
           return send(res, 200, { ok: true, kept: true });
         }
       }
-      const feed = { state: body.state, preview: body.preview || null, live: Boolean(body.live), photos: Boolean(body.photos), done: Boolean(body.done), playerId: body.playerId ?? null, savedAt: Number(body.savedAt) || 0, log: Array.isArray(body.log) ? body.log : [], at: Date.now() };
+      const feed = { state: body.state, preview: body.preview || null, live: Boolean(body.live), photos: Boolean(body.photos), done: Boolean(body.done), cards: body.cards !== false, playerId: body.playerId ?? null, savedAt: Number(body.savedAt) || 0, log: Array.isArray(body.log) ? body.log : [], at: Date.now() };
       if (!(await publishFeed(device, JSON.stringify(feed), JSON.stringify(Array.isArray(body.history) ? body.history : [])))) return taken();
       return send(res, 200, { ok: true, at: feed.at });
     }

@@ -74,6 +74,7 @@ function Viewer({ feed, error }) {
   }
 
   const results = state.phase === 'results';
+  const cardsOn = feed.cards !== false;
   const player = currentPlayer(state);
   const round = currentRound(state);
   const sold = state.players.filter((p) => p.status === 'sold').length;
@@ -137,12 +138,12 @@ function Viewer({ feed, error }) {
       </header>
 
       <main className="mx-auto max-w-[1440px] space-y-6 px-4 pt-5 sm:px-6">
-        {feed.done ? <AuctionOver onMake={() => setCardOpen(true)} /> : (
+        {feed.done ? <AuctionOver onMake={cardsOn ? () => setCardOpen(true) : null} /> : cardsOn && (
           <button onClick={() => setCardOpen(true)} className={MAKE_BUTTON}>
             <Share2 size={26} /> Make my player card
           </button>
         )}
-        {cardOpen && <CardMaker state={state} onClose={() => setCardOpen(false)} />}
+        {cardsOn && cardOpen && <CardMaker state={state} onClose={() => setCardOpen(false)} />}
         {!results && !feed.done && (
           <section className="card relative overflow-hidden @container" aria-live="polite">
             <div className="h-2" style={{ background: soldColor || undefined }}>{!soldColor && <div className="streak h-full" />}</div>
@@ -244,7 +245,8 @@ function AuctionOver({ onMake }) {
       <div className="streak h-2" />
       <div className="mx-auto max-w-2xl space-y-5 p-5 text-center sm:p-8">
         <h1 className="font-display text-3xl font-extrabold text-navy2 sm:text-4xl">🏆 The auction is over!</h1>
-        <p className="text-lg text-muted">All teams are ready. Create your own Atmiya Premier League Season 10 image and post it on WhatsApp.</p>
+        <p className="text-lg text-muted">All teams are ready.{onMake && ' Create your own Atmiya Premier League Season 10 image and post it on WhatsApp.'}</p>
+        {onMake && (<>
         <button onClick={onMake} className={MAKE_BUTTON}><Share2 size={26} /> Create my image</button>
         <div className="text-left">
           <h2 className="font-display mb-2 text-xl font-bold text-navy">How to do it</h2>
@@ -257,6 +259,7 @@ function AuctionOver({ onMake }) {
             ))}
           </ol>
         </div>
+        </>)}
       </div>
     </section>
   );

@@ -34,7 +34,7 @@ export function ReactionBar({ playerId, counts = {} }) {
 }
 
 /** Auctioneer's floating bar: switch the viewer page on or off, and see the reactions. */
-export function ViewerControl({ live, onToggle, photos, onTogglePhotos, done, onToggleDone, inline = false }) {
+export function ViewerControl({ live, onToggle, photos, onTogglePhotos, done, onToggleDone, cards, onToggleCards, inline = false }) {
   const { feed } = useLiveFeed(2000);
   const got = live ? EMOJIS.filter((e) => feed?.reactions?.[e]) : [];
   return (
@@ -45,6 +45,9 @@ export function ViewerControl({ live, onToggle, photos, onTogglePhotos, done, on
         </button>
         <button onClick={onTogglePhotos} aria-label={photos ? 'Photos: ON (tap to hide)' : 'Photos: OFF (tap to show)'} title={photos ? 'Tap to hide' : 'Tap to show'} aria-pressed={photos} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold text-white shadow-lg ${photos ? 'bg-win' : 'bg-lose'}`}>
           {inline ? `Photos: ${photos ? 'ON' : 'OFF'}` : photos ? 'Photos: ON (tap to hide)' : 'Photos: OFF (tap to show)'}
+        </button>
+        <button onClick={onToggleCards} aria-label={cards ? 'Image maker: ON (tap to switch off)' : 'Image maker: OFF (tap to switch on)'} title={cards ? 'Viewers can create their image. Tap to switch off' : 'Tap to let viewers create their image'} aria-pressed={cards} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold text-white shadow-lg ${cards ? 'bg-win' : 'bg-lose'}`}>
+          {inline ? `Image maker: ${cards ? 'ON' : 'OFF'}` : cards ? 'Image maker: ON (tap to switch off)' : 'Image maker: OFF (tap to switch on)'}
         </button>
         <button onClick={onToggleDone} aria-pressed={done} title={done ? 'Tap to remove the announcement' : 'Tell viewers the auction is over'} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold text-white shadow-lg ${done ? 'bg-win' : 'bg-navy'}`}>
           {done ? 'Auction completed: announced ✓' : 'Announce auction completed'}
