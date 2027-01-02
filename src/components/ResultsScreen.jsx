@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import ThemeToggle from './ThemeToggle.jsx';
-import { BarChart3, Download, Undo2, RotateCcw, Repeat, Crown, CheckCircle2, AlertTriangle, Trophy } from 'lucide-react';
+import { BarChart3, Download, Users, Undo2, RotateCcw, Repeat, Crown, CheckCircle2, AlertTriangle, Trophy } from 'lucide-react';
 import { teamStats, squadSize, rulesFor } from '../lib/auction.js';
 import { exportMaster, exportResults } from '../lib/excel.js';
 import { pts, teamColor } from '../lib/theme.js';
-import { ConfirmDialog } from './Modal.jsx';
+import { ConfirmDialog, Modal } from './Modal.jsx';
+import Squads from './Squads.jsx';
 import { PlayerAvatar, TeamBadge } from './Avatar.jsx';
 import StatsDialog from './Stats.jsx';
 import Logo from './Logo.jsx';
@@ -13,6 +14,7 @@ import { burst } from './Effects.jsx';
 export default function ResultsScreen({ log, state, dispatch, undo, canUndo, onReset }) {
   const [askReauction, setAskReauction] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [squadsOpen, setSquadsOpen] = useState(false);
   const unsold = state.players.filter((p) => p.status === 'unsold');
   const openSlots = state.teams.some((t) => teamStats(state, t.id).slots > 0);
   const totalSpent = state.teams.reduce((s, t) => s + teamStats(state, t.id).spent, 0);
@@ -40,6 +42,9 @@ export default function ResultsScreen({ log, state, dispatch, undo, canUndo, onR
           </div>
           <div className="ml-auto flex flex-wrap gap-2">
             <ThemeToggle />
+            <button onClick={() => setSquadsOpen(true)} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-line px-4 font-semibold text-navy hover:bg-paper">
+              <Users size={18} /> Team squads
+            </button>
             <button onClick={() => setStatsOpen(true)} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-line px-4 font-semibold text-navy hover:bg-paper">
               <BarChart3 size={18} /> Statistics
             </button>
@@ -55,6 +60,11 @@ export default function ResultsScreen({ log, state, dispatch, undo, canUndo, onR
       </header>
 
       {statsOpen && <StatsDialog state={state} onClose={() => setStatsOpen(false)} />}
+      {squadsOpen && (
+        <Modal title="Team squads" onClose={() => setSquadsOpen(false)} wide="xl">
+          <Squads state={state} heading={false} />
+        </Modal>
+      )}
 
       <main className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6">
         <div className="mb-6 flex flex-wrap justify-center gap-3">

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { exportResults } from '../lib/excel.js';
-import { ChevronRight, CheckCircle2, Undo2, RotateCcw, Info, Flag, Crown, Minus, Plus, Lock, BookOpen, Wallet, BarChart3, Radio, WifiOff, LogOut, Download, Ban, Repeat, Maximize2, Minimize2, Settings } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Undo2, RotateCcw, Info, Flag, Crown, Minus, Plus, Lock, BookOpen, Wallet, BarChart3, Radio, WifiOff, LogOut, Download, Ban, Repeat, Maximize2, Minimize2, Settings, Users } from 'lucide-react';
 import { buyBlock, currentPlayer, lastBuyer, currentRound, ladderFloor, nextBid, playerRule, pendingInRound, roundPlayers, teamName, teamStats, rulesFor, applyAction } from '../lib/auction.js';
 import { pts, teamColor } from '../lib/theme.js';
-import { ConfirmDialog } from './Modal.jsx';
+import { ConfirmDialog, Modal } from './Modal.jsx';
+import Squads from './Squads.jsx';
 import TeamDialog from './TeamDialog.jsx';
 import EditSetupDialog from './EditSetup.jsx';
 import Logo from './Logo.jsx';
@@ -49,6 +50,7 @@ export default function AuctionScreen({ state, dispatch, undo, canUndo, onReset,
   const [setupOpen, setSetupOpen] = useState(false);
   const [purseOpen, setPurseOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [squadsOpen, setSquadsOpen] = useState(false);
   // "Fit screen": player and Bought-by panel in one view, without scrolling.
   const [fit, setFit] = useState(() => localStorage.getItem('apl-fit') === 'yes');
   const toggleFit = () => {
@@ -205,6 +207,13 @@ export default function AuctionScreen({ state, dispatch, undo, canUndo, onReset,
             className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-navy hover:bg-paper"
           >
             <Download size={18} /> <span className="hidden md:inline">Excel</span>
+          </button>
+          <button
+            onClick={() => setSquadsOpen(true)}
+            aria-label="Team squads"
+            className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-navy hover:bg-paper"
+          >
+            <Users size={18} /> <span className="hidden md:inline">Squads</span>
           </button>
           <button
             onClick={() => setStatsOpen(true)}
@@ -514,6 +523,11 @@ export default function AuctionScreen({ state, dispatch, undo, canUndo, onReset,
       {teamInfo && <TeamDialog state={state} team={teamInfo} onClose={() => setTeamInfo(null)} />}
       {sale && <SoldCelebration key={sale.key} sale={sale} onClose={() => setSale(null)} />}
       {statsOpen && <StatsDialog state={state} onClose={() => setStatsOpen(false)} />}
+      {squadsOpen && (
+        <Modal title="Team squads" onClose={() => setSquadsOpen(false)} wide="xl">
+          <Squads state={state} heading={false} />
+        </Modal>
+      )}
       {purseOpen && <PurseBoard state={state} onClose={() => setPurseOpen(false)} />}
       {setupOpen && (
         <EditSetupDialog

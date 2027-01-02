@@ -65,7 +65,7 @@ export function FullPhoto({ src, name, onClose, onError }) {
     </div>, document.body);
 }
 
-function Cartoon({ name, category = '', jersey, size = 64, className = '' }) {
+export function Cartoon({ name, category = '', jersey, size = 64, className = '' }) {
   const h = hash(name);
   const skin = SKIN[h % SKIN.length];
   const hair = HAIR[(h >> 3) % HAIR.length];

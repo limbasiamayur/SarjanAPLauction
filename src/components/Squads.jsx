@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Crown, Search, Users, X } from 'lucide-react';
+import { useContext, useState } from 'react';
+import { Crown, Download, Search, Users, X } from 'lucide-react';
 import { pts, teamColor } from '../lib/theme.js';
 import { teamStats } from '../lib/auction.js';
-import { PlayerAvatar, TeamBadge } from './Avatar.jsx';
+import { PlayerAvatar, ShowPhotos, TeamBadge } from './Avatar.jsx';
+import { downloadTeamCard } from '../lib/teamCard.js';
 
 const has = (name, q) => name.toLowerCase().includes(q);
 
@@ -20,6 +21,7 @@ function squadsOf(state) {
       retained: t.retained || [],
       players: [...(t.retained || []), ...bought.filter((p) => p !== bid).map((p) => p.name)],
       color: teamColor(state, t.id),
+      bought: bought.filter((p) => p !== bid),
     };
   });
 }
@@ -82,7 +84,7 @@ export default function Squads({ state, heading = true }) {
 
       {teams.length > 0 && (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))]">
-          {teams.map((s, i) => <SquadCard key={s.team} squad={s} q={q} index={i} />)}
+          {teams.map((s, i) => <SquadCard key={s.team} squad={s} q={q} index={i} canDownload={state.players.length > 0} />)}
         </div>
       )}
 
@@ -99,7 +101,7 @@ export default function Squads({ state, heading = true }) {
   );
 }
 
-function SquadCard({ squad, q, index }) {
+function SquadCard({ squad, q, index, canDownload }) {
   const { team, captain, mentor, retained, players, color, photos, money } = squad;
   return (
     <article className="card flex animate-rise flex-col overflow-hidden" style={{ animationDelay: `${index * 60}ms` }}>
@@ -145,7 +147,34 @@ function SquadCard({ squad, q, index }) {
           </li>
         ))}
       </ol>
+
+      {canDownload && <DownloadImage squad={squad} />}
     </article>
+  );
+}
+
+function DownloadImage({ squad }) {
+  const showPhotos = useContext(ShowPhotos);
+  const [status, setStatus] = useState(''); // '', 'busy' or 'failed'
+  const download = async () => {
+    setStatus('busy');
+    try {
+      await downloadTeamCard(squad, showPhotos);
+      setStatus('');
+    } catch {
+      setStatus('failed');
+    }
+  };
+  return (
+    <button
+      onClick={download}
+      disabled={status === 'busy'}
+      aria-label={`Download ${squad.team} as an image`}
+      className="mx-3 mb-3 mt-auto flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-line font-semibold text-navy hover:bg-paper disabled:opacity-60"
+    >
+      <Download size={18} />
+      {status === 'busy' ? 'Creating image…' : status === 'failed' ? 'Could not create, try again' : 'Download image'}
+    </button>
   );
 }
 
