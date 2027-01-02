@@ -13,7 +13,7 @@ export default function CardMaker({ state, onClose }) {
   const [query, setQuery] = useState('');
   const [key, setKey] = useState(null);
   const person = people.find((p) => p.key === key);
-  const [options, setOptions] = useState({ size: 'status', background: 'league', colour: '#0F766E', photo: '', backdrop: '', font: 'classic', zoom: 1, shift: 0, message: '', showPoints: true, showTeam: true });
+  const [options, setOptions] = useState({ size: 'status', background: 'league', colour: '#0F766E', photo: '', backdrop: '', font: 'classic', zoom: 1, shift: 0, showPoints: true, showTeam: true });
   const set = (change) => setOptions((o) => ({ ...o, ...change }));
   const [card, setCard] = useState(null); // { file, url }
   const [note, setNote] = useState('');
@@ -32,7 +32,7 @@ export default function CardMaker({ state, onClose }) {
       } catch {
         if (!stop) setNote('The picture could not be made. Try another photo.');
       }
-    }, 250);
+    }, 100);
     return () => { stop = true; clearTimeout(t); };
   }, [person?.key, person?.price, options, showPhotos]);
   useEffect(() => () => card && URL.revokeObjectURL(card.url), [card]);
@@ -88,8 +88,22 @@ export default function CardMaker({ state, onClose }) {
         </>
       ) : (
         <div className="flex flex-col gap-5 sm:flex-row">
-          <div className="sm:w-1/2">
-            {card ? <img src={card.url} alt={`Card of ${person.name}`} className="mx-auto max-h-[52dvh] rounded-2xl shadow-xl sm:max-h-[68dvh]" /> : <p className="py-24 text-center text-muted">Making your card…</p>}
+          {/* Stays on screen while the choices below are scrolled, so every change is seen at once. */}
+          <div className="sticky -top-5 z-10 -mx-5 space-y-2 self-start bg-white px-5 py-2 shadow-md sm:-top-7 sm:mx-0 sm:w-1/2 sm:px-0 sm:shadow-none">
+            {card ? <img src={card.url} alt={`Card of ${person.name}`} className="mx-auto max-h-[42dvh] rounded-2xl shadow-xl sm:max-h-[62dvh]" /> : <p className="py-24 text-center text-muted">Making your card…</p>}
+            <div className="flex flex-wrap justify-center gap-2">
+              <label className={`${pill(false)} flex items-center gap-2`}>
+                <ImagePlus size={18} /> {options.photo ? 'Change photo' : 'Use my own photo'}
+                <input type="file" accept="image/*" onChange={pickPicture((photo) => set({ photo, zoom: 1, shift: 0 }))} className="sr-only" />
+              </label>
+              {options.photo && <button onClick={() => set({ photo: '' })} className={pill(false)}>Remove my photo</button>}
+            </div>
+            {options.photo && (
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-center text-sm font-bold text-navy">Zoom<input type="range" min="1" max="3" step="0.05" value={options.zoom} onChange={(e) => set({ zoom: Number(e.target.value) })} className="h-8 w-full" /></label>
+                <label className="block text-center text-sm font-bold text-navy">Move up / down<input type="range" min="-0.15" max="0.85" step="0.05" value={options.shift} onChange={(e) => set({ shift: Number(e.target.value) })} className="h-8 w-full" /></label>
+              </div>
+            )}
           </div>
           <div className="space-y-4 sm:w-1/2">
             <button onClick={() => { setKey(null); setQuery(''); }} className="cursor-pointer text-sm font-semibold text-navy underline">Not {person.name}? Search again</button>
@@ -128,25 +142,8 @@ export default function CardMaker({ state, onClose }) {
                 <button onClick={() => set({ font: 'hand' })} className={pill(options.font === 'hand')}>Handwritten</button>
               </div>
             )}
-            <div className="flex flex-wrap gap-2">
-              <label className={`${pill(false)} flex items-center gap-2`}>
-                <ImagePlus size={18} /> Use my own photo
-                <input type="file" accept="image/*" onChange={pickPicture((photo) => set({ photo, zoom: 1, shift: 0 }))} className="sr-only" />
-              </label>
-              {options.photo && <button onClick={() => set({ photo: '' })} className={pill(false)}>Remove my photo</button>}
-            </div>
-            {options.photo && (
-              <>
-                <label className="block text-sm font-bold text-navy">Zoom<input type="range" min="1" max="3" step="0.05" value={options.zoom} onChange={(e) => set({ zoom: Number(e.target.value) })} className="w-full" /></label>
-                <label className="block text-sm font-bold text-navy">Move up / down<input type="range" min="-0.15" max="0.85" step="0.05" value={options.shift} onChange={(e) => set({ shift: Number(e.target.value) })} className="w-full" /></label>
-              </>
-            )}
             {options.size === 'status' && (
               <>
-                <label className="block text-sm font-bold text-navy">
-                  Your message (optional)
-                  <input value={options.message} maxLength={40} onChange={(e) => set({ message: e.target.value })} className="mt-1 min-h-11 w-full rounded-xl border-2 border-line bg-transparent px-3 text-base font-normal" />
-                </label>
                 <label className="flex items-center gap-2 text-sm font-semibold text-navy"><input type="checkbox" checked={options.showTeam} onChange={(e) => set({ showTeam: e.target.checked })} className="h-5 w-5" /> Show my team members</label>
               </>
             )}

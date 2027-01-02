@@ -73,9 +73,9 @@ const ROLE_TITLE = { Captain: 'Team Captain', Retained: 'Retained Player', Mento
 const titleOf = (person) => (person.price ? '' : ROLE_TITLE[person.role] || '');
 const mateName = (person, n) => (n === person.captain ? `${n} (Captain)` : n);
 
-/** options: { size, background, colour, photo (own picture), zoom, shift, message, showPoints, showTeam, showPhotos } */
+/** options: { size, background, colour, photo (own picture), zoom, shift, showPoints, showTeam, showPhotos } */
 export async function drawPlayerCard(person, options) {
-  const { size = 'status', background = 'league', colour = '#1D4ED8', photo, backdrop, font = 'classic', zoom = 1, shift = 0, message = '', showPoints = true, showTeam = true, showPhotos } = options;
+  const { size = 'status', background = 'league', colour = '#1D4ED8', photo, backdrop, font = 'classic', zoom = 1, shift = 0, showPoints = true, showTeam = true, showPhotos } = options;
   const notebook = background === 'notebook';
   const league = background === 'league';
   const family = notebook || font === 'hand' ? HAND : `"${FAMILY}", sans-serif`;
@@ -178,7 +178,7 @@ export async function drawPlayerCard(person, options) {
     swoosh(fade(0, 380, ORANGE, PINK), [0, 0], [200, 0, 380, 0], [110, 50, 0, 290]);
     swoosh(fade(0, 300, '#1e5bd8', '#38bdf8'), [0, 290], [40, 130, 190, 55], [60, 190, 0, 400]);
     swoosh(fade(W - 330, W, '#38bdf8', '#1e3a8a'), [W - 330, 0], [W - 90, 30, W, 260], [W, 120, W, 0]);
-    const low = message.trim() && tall ? 34 : 56;
+    const low = 56;
     swoosh(fade(0, 620, ORANGE, PINK), [0, H - low], [240, H - 20, 620, H], [300, H, 0, H]);
     swoosh(fade(W - 700, W, '#1e5bd8', NAVY), [W - 700, H], [W - 200, H - 10, W, H - low - 10], [W, H - 10, W, H]);
   } else if (notebook) {
@@ -267,8 +267,7 @@ export async function drawPlayerCard(person, options) {
   const captain = mates.find((n) => n === person.captain);
   const others = mates.filter((n) => n !== captain);
   const rows = (captain ? 1 : 0) + Math.ceil(others.length / 2);
-  const note = message.trim();
-  const foot = H - (note ? 120 : league ? 62 : 30);
+  const foot = H - (league ? 62 : 30);
   const panelH = mates.length ? 112 + rows * 52 : 0;
   const panelTop = foot - panelH;
   const extras = showPoints ? highlights(person).map((l) => (l.startsWith('#') ? `★ ${l.replace(' of the auction', '')}` : `★ ${l}`)).join('   ') : '';
@@ -340,6 +339,5 @@ export async function drawPlayerCard(person, options) {
       if (i % 2) row += 52;
     });
   }
-  if (note) text(note, H - (league ? 78 : 62), 52, 800, league ? NAVY : notebook ? RED : '#fff');
   return canvas;
 }
