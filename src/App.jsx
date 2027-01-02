@@ -100,7 +100,7 @@ export default function App({ creds = null, onLogout }) {
     const t = setInterval(() => { controlLost(creds).then((lost) => { if (lost) setTaken(true); }).catch(() => {}); }, 4000);
     return () => clearInterval(t);
   }, [creds, onlineChecked, taken]);
-  const controls = { live: viewersLive, onToggle: () => setViewersLive((v) => !v), photos, onTogglePhotos: () => setPhotos((v) => !v), done, cards, onToggleCards: () => setCards((v) => !v),
+  const controls = { activity: creds && { creds, state }, live: viewersLive, onToggle: () => setViewersLive((v) => !v), photos, onTogglePhotos: () => setPhotos((v) => !v), done, cards, onToggleCards: () => setCards((v) => !v),
     // Announcing also switches the viewer page on, or nobody would see it.
     onToggleDone: () => { if (!done) setViewersLive(true); setDone(!done); } };
 

@@ -18,20 +18,23 @@ import { AnimatedNumber, RoundBanner, SoldCelebration } from './Effects.jsx';
 import { ReactionBar } from './Reactions.jsx';
 import TeamMembers from './TeamMembers.jsx';
 import CardMaker from './CardMaker.jsx';
+import { countVisit } from '../lib/track.js';
 
 /** Read-only live page for participants. Polls the feed the auctioneer publishes. */
-export default function ViewerScreen() {
+/** track is off on the admin's view-only screen, so the admin is not counted as a viewer. */
+export default function ViewerScreen({ track = true }) {
   const { feed, error } = useLiveFeed();
+  useEffect(() => (track ? countVisit() : undefined), [track]);
   return (
     <PhotoOnClick.Provider value>
       <ShowPhotos.Provider value={Boolean(feed?.photos)}>
-        <Viewer feed={feed} error={error} />
+        <Viewer feed={feed} error={error} track={track} />
       </ShowPhotos.Provider>
     </PhotoOnClick.Provider>
   );
 }
 
-function Viewer({ feed, error }) {
+function Viewer({ feed, error, track }) {
   const state = feed?.state || null;
   const preview = feed?.preview || null;
 
@@ -143,7 +146,7 @@ function Viewer({ feed, error }) {
             <Share2 size={26} /> Make my player card
           </button>
         )}
-        {cardsOn && cardOpen && <CardMaker state={state} onClose={() => setCardOpen(false)} />}
+        {cardsOn && cardOpen && <CardMaker state={state} counted={track} onClose={() => setCardOpen(false)} />}
         {!results && !feed.done && (
           <section className="card relative overflow-hidden @container" aria-live="polite">
             <div className="h-2" style={{ background: soldColor || undefined }}>{!soldColor && <div className="streak h-full" />}</div>

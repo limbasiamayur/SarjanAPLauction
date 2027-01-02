@@ -13,7 +13,7 @@ function localApi(mode) {
     // Without an online database, the live feed is kept in memory while the app is running.
     process.env.LIVE_MEMORY ||= '1';
     server.middlewares.use(async (req, res, next) => {
-      const name = req.url.match(/^\/api\/(login|state|react)(?:\?|$)/)?.[1];
+      const name = req.url.match(/^\/api\/(login|state|react|stats)(?:\?|$)/)?.[1];
       if (!name) return next();
       try {
         const { default: handler } = await import(pathToFileURL(resolve('api', `${name}.js`)).href);

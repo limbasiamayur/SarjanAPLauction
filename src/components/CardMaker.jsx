@@ -1,13 +1,16 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, ImagePlus, Search, Share2 } from 'lucide-react';
 import { Modal } from './Modal.jsx';
 import { ShowPhotos } from './Avatar.jsx';
 import { BACKGROUNDS, cardPeople, drawPlayerCard } from '../lib/playerCard.js';
+import { track } from '../lib/track.js';
 
 const pill = (on) => `min-h-11 cursor-pointer rounded-xl border-2 px-3 text-sm font-semibold ${on ? 'border-navy bg-navy text-white' : 'border-line text-navy hover:bg-paper'}`;
 
 /** Viewers find their name, style their card and share it. Their own photo never leaves the phone. */
-export default function CardMaker({ state, onClose }) {
+export default function CardMaker({ state, onClose, counted = true }) {
+  const made = useRef(new Set()); // each player and style is counted as created only once
+  const record = (action) => { if (counted) track({ type: 'card', action, style: options.background, player: person.key }); };
   const showPhotos = useContext(ShowPhotos);
   const people = useMemo(() => cardPeople(state), [state]);
   const [query, setQuery] = useState('');
@@ -29,6 +32,8 @@ export default function CardMaker({ state, onClose }) {
         if (stop || !blob) return;
         const file = new File([blob], `Atmiya Premier League Season 10 - ${person.name}.png`, { type: 'image/png' });
         setCard({ file, url: URL.createObjectURL(blob) });
+        const what = `${person.key}|${options.background}`;
+        if (!made.current.has(what)) { made.current.add(what); record('created'); }
       } catch {
         if (!stop) setNote('The picture could not be made. Try another photo.');
       }
@@ -53,12 +58,14 @@ export default function CardMaker({ state, onClose }) {
     document.body.appendChild(a);
     a.click();
     a.remove();
+    record('downloaded');
     setNote('Saved to your phone. Open WhatsApp and add it from your gallery or downloads.');
   };
   const share = async () => {
     if (!navigator.canShare?.({ files: [card.file] })) return download();
     try {
       await navigator.share({ files: [card.file] });
+      record('shared');
     } catch (e) {
       if (e.name !== 'AbortError') download();
     }

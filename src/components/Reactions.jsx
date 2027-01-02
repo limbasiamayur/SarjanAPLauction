@@ -1,13 +1,9 @@
 import { useState } from 'react';
 import { useLiveFeed } from '../lib/live.js';
+import { voterId } from '../lib/track.js';
+import ViewerActivity from './ViewerActivity.jsx';
 
 const EMOJIS = ['👏', '🔥', '😍', '😮', '😂', '🎉'];
-
-function voterId() {
-  let v = localStorage.getItem('apl-voter');
-  if (!v) { v = (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 24); localStorage.setItem('apl-voter', v); }
-  return v;
-}
 
 /** Viewer buttons: one reaction per player, it can be changed. */
 export function ReactionBar({ playerId, counts = {} }) {
@@ -34,8 +30,9 @@ export function ReactionBar({ playerId, counts = {} }) {
 }
 
 /** Auctioneer's floating bar: switch the viewer page on or off, and see the reactions. */
-export function ViewerControl({ live, onToggle, photos, onTogglePhotos, done, onToggleDone, cards, onToggleCards, inline = false }) {
+export function ViewerControl({ live, onToggle, photos, onTogglePhotos, done, onToggleDone, cards, onToggleCards, activity, inline = false }) {
   const { feed } = useLiveFeed(2000);
+  const [showActivity, setShowActivity] = useState(false);
   const got = live ? EMOJIS.filter((e) => feed?.reactions?.[e]) : [];
   return (
     <>
@@ -52,12 +49,14 @@ export function ViewerControl({ live, onToggle, photos, onTogglePhotos, done, on
         <button onClick={onToggleDone} aria-pressed={done} title={done ? 'Tap to remove the announcement' : 'Tell viewers the auction is over'} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold text-white shadow-lg ${done ? 'bg-win' : 'bg-navy'}`}>
           {done ? 'Auction completed: announced ✓' : 'Announce auction completed'}
         </button>
+        {activity && <button onClick={() => setShowActivity(true)} className="min-h-11 cursor-pointer rounded-full bg-navy px-4 text-sm font-bold text-white shadow-lg">Viewer activity</button>}
         {got.length > 0 && (
           <span className="card flex gap-3 rounded-full px-4 py-2 text-xl" role="status">
             {got.map((e) => <span key={e}>{e} <b className="num text-sm text-navy">{feed.reactions[e]}</b></span>)}
           </span>
         )}
       </div>
+      {showActivity && <ViewerActivity {...activity} onClose={() => setShowActivity(false)} />}
     </>
   );
 }

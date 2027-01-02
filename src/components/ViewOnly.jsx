@@ -44,7 +44,7 @@ export default function ViewOnly({ log, onLook, onTake, onLogout }) {
   const online = ask?.feed;
   return (
     <>
-      <ViewerScreen />
+      <ViewerScreen track={false} />
       <div className="h-56" />
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-4 border-navy bg-white px-4 py-3 text-center text-navy shadow-2xl">
         <p className="font-bold">View only: another computer has control of the auction.</p>
