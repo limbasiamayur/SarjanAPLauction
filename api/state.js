@@ -1,4 +1,4 @@
-import { isAdmin, readBody, readFeed, send, storeReady, reactionCounts, readOwner, claimControl, publishFeed, readUndo, markSeen, seenAgo } from './_store.js';
+import { refuseAdmin, readBody, readFeed, send, storeReady, reactionCounts, readOwner, claimControl, publishFeed, readUndo, markSeen, seenAgo } from './_store.js';
 
 // GET  /api/state  → latest live auction (for viewers). Cached by Vercel's CDN for 1 second,
 //                    so hundreds of viewers cost about one database read per second.
@@ -23,7 +23,8 @@ export default async function handler(req, res) {
     }
     if (req.method === 'POST') {
       const body = await readBody(req);
-      if (!isAdmin(body.user, body.password)) return send(res, 401, { error: 'Not logged in as admin.' });
+      const refused = await refuseAdmin(req, body);
+      if (refused) return send(res, refused.status, { error: refused.error });
       // The auctioneer's browser asks for its own copy after a restart, to recover anything it lost.
       const device = String(body.device || '');
       if (body.read) {

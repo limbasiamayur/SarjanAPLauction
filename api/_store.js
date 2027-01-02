@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+
 // Tiny storage layer for the live viewer feed: Upstash Redis over its REST API (no extra packages).
 // Vercel's Upstash / KV integration sets one of these pairs of environment variables.
 const URL_ = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
@@ -5,7 +7,7 @@ const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TO
 const KEY = 'apl-live-2026';
 
 // Local testing only: LIVE_MEMORY=1 keeps the feed in memory instead of Redis.
-const memory = { value: null, owner: null, undo: null, seen: 0, reacts: new Map() };
+const memory = { value: null, owner: null, undo: null, seen: 0, reacts: new Map(), tries: new Map() };
 
 export const EMOJIS = ['👏', '🔥', '😍', '😮', '😂', '🎉'];
 const reactKey = (playerId) => `${KEY}:react:${playerId}`;
@@ -85,6 +87,56 @@ export function isAdmin(user, password) {
   const U = process.env.ADMIN_USER || 'admin';
   const P = process.env.ADMIN_PASSWORD;
   return Boolean(P) && String(user || '').trim().toLowerCase() === U.toLowerCase() && password === P;
+}
+
+// Wrong passwords: 5 from one internet address lock that address out for 15 minutes.
+export const MAX_TRIES = 5;
+export const LOCK_MINUTES = 15;
+
+/** Handed to a browser after a correct login, so that others guessing on the same network cannot lock it out. */
+export const trustToken = () => createHmac('sha256', `${TOKEN || 'local'}:${process.env.ADMIN_PASSWORD}`).update('trusted').digest('hex');
+
+// Vercel sets these headers itself, so a visitor cannot fake them.
+const addressOf = (req) => String(req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for']?.split(',')[0] || req.socket?.remoteAddress || 'unknown').trim();
+
+/** Counts one attempt and returns { tries, wait } (wait = seconds until the count is forgotten). */
+async function countTry(key) {
+  if (inMemory()) {
+    let e = memory.tries.get(key);
+    if (!e || e.until <= Date.now()) e = { tries: 0, until: Date.now() + LOCK_MINUTES * 60000 };
+    e.tries += 1;
+    if (e.tries === MAX_TRIES) e.until = Date.now() + LOCK_MINUTES * 60000;
+    memory.tries.set(key, e);
+    return { tries: e.tries, wait: Math.ceil((e.until - Date.now()) / 1000) };
+  }
+  const tries = await redis(['INCR', key]);
+  if (tries === 1 || tries === MAX_TRIES) await redis(['EXPIRE', key, String(LOCK_MINUTES * 60)]);
+  return { tries, wait: await redis(['TTL', key]) };
+}
+
+const forgetTries = async (key) => (inMemory() ? memory.tries.delete(key) : redis(['DEL', key]));
+
+/** Checks an admin request. Returns null if allowed, otherwise { status, error }. */
+export async function refuseAdmin(req, body) {
+  const correct = isAdmin(body.user, body.password);
+  const wrong = { status: 401, error: 'Wrong username or password.' };
+  if (correct && body.trust === trustToken()) return null;
+  if (!storeReady()) return correct ? null : wrong;
+  const key = `${KEY}:tries:${addressOf(req)}`;
+  let count;
+  try {
+    count = await countTry(key);
+  } catch {
+    return correct ? null : wrong; // the database is down: never block the auctioneer for that
+  }
+  const minutes = Math.max(1, Math.ceil(count.wait / 60));
+  const locked = { status: 429, error: `Too many wrong attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.` };
+  if (count.tries > MAX_TRIES) return locked;
+  if (correct) {
+    await forgetTries(key).catch(() => {});
+    return null;
+  }
+  return count.tries === MAX_TRIES ? locked : wrong;
 }
 
 export async function readBody(req) {

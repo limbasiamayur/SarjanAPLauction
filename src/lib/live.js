@@ -7,12 +7,14 @@ const CREDS_KEY = 'apl-admin-login';
 export function savedLogin() {
   try { return JSON.parse(localStorage.getItem(CREDS_KEY)); } catch { return null; }
 }
+const keepLogin = (creds) => localStorage.setItem(CREDS_KEY, JSON.stringify(creds));
 export function forgetLogin() { localStorage.removeItem(CREDS_KEY); }
 
 /** True only if the server says the login is wrong. No connection keeps the auction running. */
 export async function loginRejected(creds) {
   try {
     const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(creds) });
+    if (r.ok) keepLogin(Object.assign(creds, { trust: (await r.json()).trust }));
     return r.status === 401;
   } catch {
     return false;
@@ -28,8 +30,8 @@ export async function login(user, password) {
   }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || `Login failed (${r.status}).`);
-  const creds = { user, password };
-  localStorage.setItem(CREDS_KEY, JSON.stringify(creds));
+  const creds = { user, password, trust: data.trust };
+  keepLogin(creds);
   return { creds, live: data.live };
 }
 
