@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { Cartoon, TeamBadge } from '../components/Avatar.jsx';
 import { FAMILY, loadFonts, loadImage, loadPhoto, svgImages } from './teamCard.js';
 import { pts, teamColor } from './theme.js';
+import { drawFrame, FRAMES, LEAGUE_NAME } from './frameCard.js';
 import hand4 from '../assets/fonts/kalam-latin-400-normal.woff2?url';
 import hand7 from '../assets/fonts/kalam-latin-700-normal.woff2?url';
 import deva4 from '../assets/fonts/kalam-devanagari-400-normal.woff2?url';
@@ -24,6 +25,10 @@ export const SIZES = { status: [1080, 1920], profile: [1080, 1080] };
 
 export const BACKGROUNDS = [
   { id: 'league', label: 'League' },
+  { id: 'sold', label: 'Sold!' },
+  { id: 'selected', label: 'Selected' },
+  { id: 'card', label: 'Trading card' },
+  { id: 'polaroid', label: 'Polaroid' },
   { id: 'team', label: 'Team' },
   { id: 'notebook', label: 'Notebook' },
   { id: 'night', label: 'Night', from: '#0b1030', to: '#2b3a8c' },
@@ -92,7 +97,7 @@ export async function drawPlayerCard(person, options) {
     loadHand(),
     loadImage('/apl-logo.png'),
     svgImages([
-      createElement(Cartoon, { key: 'face', plain: size === 'status', name: person.name, category: person.role === 'Captain' ? 'captain' : person.role, jersey: person.color, size: 600 }),
+      createElement(Cartoon, { key: 'face', plain: size === 'status' || FRAMES.includes(background), name: person.name, category: person.role === 'Captain' ? 'captain' : person.role, jersey: person.color, size: 600 }),
       createElement(TeamBadge, { key: 'badge', name: person.team, color: person.color, size: 200 }),
     ]),
     photo ? loadImage(photo) : showPhotos ? loadPhoto(person.photo) : null,
@@ -116,7 +121,17 @@ export async function drawPlayerCard(person, options) {
     c.fillText(value, x, y);
   };
 
-  // One layout for every background: only the colours and lettering change.
+  if (background === 'sold') {
+    drawSold({ c, W, H, tall, person, logo, badge, img: picture || cartoon, picture, zoom, shift, text, box, circle, family, showPoints });
+    return canvas;
+  }
+
+  if (FRAMES.includes(background)) {
+    drawFrame(background, { c, W, H, tall, person, logo, badge, cartoon, picture, zoom, shift, text, box, family, hand: HAND, showPoints });
+    return canvas;
+  }
+
+  // One layout for every other background: only the colours and lettering change.
   const BLUE = '#1d2f9e';
   const RED = '#c8202f';
   const NAVY = '#0a1a5c';
@@ -239,7 +254,7 @@ export async function drawPlayerCard(person, options) {
     c.beginPath();
     [[46, 392], [300, 378], [610, 388], [1046, 374], [1012, 406], [1052, 414], [1002, 440], [1030, 456], [700, 452], [360, 462], [30, 454], [70, 434], [24, 420], [74, 410]].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
     c.closePath(); c.fillStyle = fade(0, W, NAVY, '#1e3a9a', NAVY); c.fill();
-    text('APL - 10 Akshar Sarjan', 419, 66, 'italic 800', '#fff', { maxWidth: 880 });
+    text(LEAGUE_NAME, 419, 60, 'italic 800', '#fff', { maxWidth: 900 });
     const w = Math.min(860, width(person.team, 60, 800) + 190);
     const [l, r] = [W / 2 - w / 2, W / 2 + w / 2];
     c.beginPath();
@@ -259,7 +274,7 @@ export async function drawPlayerCard(person, options) {
     }
   }
   if (!league) {
-    text('SEASON 10 AUCTION', 413, 48, 800, ink.head, { spacing: 6 });
+    text(LEAGUE_NAME.toUpperCase(), 413, 46, 800, ink.head, { spacing: 2, maxWidth: W - 80 });
     label(person.team, 500, 66, { height: 100, fill: ink.teamBox, colour: ink.team, line: notebook ? person.color : null });
   }
 
@@ -340,4 +355,137 @@ export async function drawPlayerCard(person, options) {
     });
   }
   return canvas;
+}
+
+/** The moment of the sale, as it pops up on the auction screen: rays, confetti, SOLD!, team and captain. */
+function drawSold({ c, W, H, tall, person, logo, badge, img, picture, zoom, shift, text, box, circle, family, showPoints }) {
+  const team = person.color;
+  const cx = W / 2;
+  // The profile picture is a circle, so its parts are smaller and closer to the middle.
+  const at = tall
+    ? { logoY: 24, logoW: 370, logoH: 285, faceY: 685, d: 540, stampY: 990, stamp: 190, nameY: 1190, name: 108, joinY: 1320, teamY: 1455, capY: 1580, pointsY: 1745 }
+    : { logoY: 24, logoW: 250, logoH: 190, faceY: 440, d: 320, stampY: 625, stamp: 110, nameY: 745, name: 70, joinY: 0, teamY: 835, capY: 915, pointsY: 985 };
+
+  c.fillStyle = '#0d1440';
+  c.fillRect(0, 0, W, H);
+  // Light rays in the team colour, with the streak colours between them.
+  const reach = Math.hypot(W, H);
+  const ray = (from, to, colour) => {
+    c.beginPath(); c.moveTo(cx, at.faceY);
+    c.arc(cx, at.faceY, reach, (from * Math.PI) / 180, (to * Math.PI) / 180);
+    c.closePath(); c.fillStyle = colour; c.fill();
+  };
+  c.globalAlpha = 0.26;
+  for (let a = 0; a < 360; a += 40) {
+    ray(a, a + 7, team);
+    ray(a + 18, a + 21, '#4CC3DE');
+    ray(a + 30, a + 33, '#F5821F');
+  }
+  c.globalAlpha = 1;
+  const glow = c.createRadialGradient(cx, at.faceY, 0, cx, at.faceY, W * 0.75);
+  glow.addColorStop(0, `${team}99`);
+  glow.addColorStop(1, `${team}00`);
+  c.fillStyle = glow;
+  c.fillRect(0, 0, W, H);
+  // Confetti: always in the same places, so the picture does not change between two downloads.
+  const colours = [team, '#4CC3DE', '#E9488A', '#F5821F', '#FFFFFF', '#FFD166'];
+  let seed = 7;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 170; i += 1) {
+    const edge = random() < 0.5 ? random() * W * 0.22 : W - random() * W * 0.22;
+    const x = i % 3 ? edge : random() * W;
+    const y = i % 3 ? random() * H : random() * H * 0.2;
+    c.save();
+    c.translate(x, y);
+    c.rotate(random() * Math.PI);
+    c.fillStyle = colours[i % colours.length];
+    c.fillRect(-11, -6, 22, 12);
+    c.restore();
+  }
+
+  box(cx - at.logoW / 2, at.logoY, at.logoW, at.logoH, 40, '#fff');
+  if (logo) {
+    const k = Math.min((at.logoW - 30) / logo.naturalWidth, (at.logoH - 22) / logo.naturalHeight);
+    c.drawImage(logo, cx - (logo.naturalWidth * k) / 2, at.logoY + (at.logoH - logo.naturalHeight * k) / 2, logo.naturalWidth * k, logo.naturalHeight * k);
+  }
+
+  circle(cx, at.faceY, at.d / 2 + 30, team);
+  circle(cx, at.faceY, at.d / 2 + 14, '#fff');
+  c.save();
+  c.beginPath(); c.arc(cx, at.faceY, at.d / 2, 0, Math.PI * 2); c.clip();
+  c.fillStyle = '#fff';
+  c.fill();
+  if (img) {
+    const side = Math.min(img.naturalWidth, img.naturalHeight) / (picture ? zoom : 1);
+    const room = img.naturalHeight - side;
+    const sy = Math.max(Math.min(0, room), Math.min(Math.max(0, room), room * (0.15 + (picture ? shift : 0))));
+    c.drawImage(img, (img.naturalWidth - side) / 2, sy, side, side, cx - at.d / 2, at.faceY - at.d / 2, at.d, at.d);
+  }
+  c.restore();
+
+  // The stamp, a little tilted, like on the screen. Captains and retained players were not sold.
+  const word = person.price ? 'SOLD!' : person.role.toUpperCase();
+  const size = person.price ? at.stamp : at.stamp * 0.72;
+  c.save();
+  c.translate(cx, at.stampY);
+  c.rotate((-7 * Math.PI) / 180);
+  c.letterSpacing = '6px';
+  c.font = `800 ${size}px ${family}`;
+  const w = Math.min(W - 140, c.measureText(word).width + size * 0.6);
+  const h = at.stamp * 1.18;
+  const fade = c.createLinearGradient(-w / 2, 0, w / 2, 0);
+  fade.addColorStop(0, '#E9488A');
+  fade.addColorStop(1, '#F5821F');
+  box(-w / 2, -h / 2, w, h, 40, fade);
+  c.strokeStyle = '#fff';
+  c.lineWidth = tall ? 14 : 9;
+  c.stroke();
+  text(word, 8, size, 800, '#fff', { x: 0, maxWidth: w - 50, spacing: 6 });
+  c.restore();
+
+  text(person.name, at.nameY, at.name, 800, '#fff', { maxWidth: tall ? W - 90 : 700 });
+  // The league's full name, between the logo and the photo.
+  text(LEAGUE_NAME, tall ? 352 : 248, tall ? 46 : 26, 800, '#FFD166', { maxWidth: tall ? W - 100 : 520 });
+
+  const verb = person.price ? 'joins' : person.role === 'Captain' ? 'leads' : 'plays for';
+  if (at.joinY) text(verb, at.joinY, 48, 500, 'rgba(255,255,255,0.75)');
+  // Team badge and name side by side, centred together.
+  const px = tall ? 80 : 48;
+  const icon = tall ? 130 : 66;
+  c.letterSpacing = '0px';
+  c.font = `800 ${px}px ${family}`;
+  const room = (tall ? W - 100 : 640) - icon - 24;
+  const nameW = Math.min(room, c.measureText(person.team).width);
+  const left = cx - (icon + 24 + nameW) / 2;
+  if (badge) c.drawImage(badge, left, at.teamY - (icon * 1.11) / 2, icon, icon * 1.11);
+  text(person.team, at.teamY, px, 800, '#fff', { x: left + icon + 24, align: 'left', maxWidth: room });
+
+  if (person.captain && person.captain !== person.name) {
+    const words = `Captain: ${person.captain}`;
+    const cpx = tall ? 52 : 34;
+    c.letterSpacing = '0px';
+    c.font = `700 ${cpx}px ${family}`;
+    const pill = Math.min(tall ? W - 100 : 620, c.measureText(words).width + 80);
+    box(cx - pill / 2, at.capY - cpx * 0.9, pill, cpx * 1.8, cpx * 0.9, 'rgba(255,255,255,0.16)');
+    text(words, at.capY + 3, cpx, 700, '#FFD166', { maxWidth: pill - 40 });
+  }
+  // Captains and retained players have no points: their squad fills the foot of the picture.
+  if (tall && !person.price) {
+    const mates = person.mates.filter((n) => n !== person.name && n !== person.captain);
+    const top = person.role === 'Captain' ? 1560 : 1670;
+    const step = Math.min(64, (H - 45 - top) / Math.ceil(mates.length / 2));
+    mates.forEach((n, i) => text(n, top + Math.floor(i / 2) * step, 42, 600, '#fff', { x: i % 2 ? (W * 3) / 4 : W / 4, maxWidth: 470 }));
+  }
+  if (person.price && showPoints) {
+    const value = pts(person.price);
+    const [big, small] = tall ? [150, 54] : [54, 30];
+    c.letterSpacing = '0px';
+    c.font = `800 ${big}px ${family}`;
+    const a = c.measureText(value).width;
+    c.font = `600 ${small}px ${family}`;
+    const b = c.measureText('points').width;
+    const start = cx - (a + 20 + b) / 2;
+    text(value, at.pointsY, big, 800, '#fff', { x: start, align: 'left', maxWidth: 0 });
+    text('points', at.pointsY + big * 0.12, small, 600, 'rgba(255,255,255,0.75)', { x: start + a + 20, align: 'left', maxWidth: 0 });
+  }
 }

@@ -78,7 +78,7 @@ export function RuleList({ rules, rounds, state, compact = false }) {
 
 export default function RuleBookDialog({ state, onClose }) {
   return (
-    <Modal title="APL Rule Book" onClose={onClose} wide>
+    <Modal title="Atmiya Premier League Season 10 Rule Book" onClose={onClose} wide>
       <RuleList rules={rulesFor(state)} rounds={state.rounds} state={state} />
     </Modal>
   );

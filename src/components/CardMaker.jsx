@@ -27,7 +27,7 @@ export default function CardMaker({ state, onClose }) {
         const canvas = await drawPlayerCard(person, { ...options, showPhotos });
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
         if (stop || !blob) return;
-        const file = new File([blob], `APL ${person.name}.png`, { type: 'image/png' });
+        const file = new File([blob], `Atmiya Premier League Season 10 - ${person.name}.png`, { type: 'image/png' });
         setCard({ file, url: URL.createObjectURL(blob) });
       } catch {
         if (!stop) setNote('The picture could not be made. Try another photo.');
@@ -135,19 +135,19 @@ export default function CardMaker({ state, onClose }) {
                 {options.background === 'custom' && <input type="color" value={options.colour} onChange={(e) => set({ colour: e.target.value })} aria-label="Pick my colour" className="h-11 w-14 cursor-pointer rounded-xl" />}
               </div>
             </div>
-            {options.background !== 'notebook' && (
+            {!['notebook', 'polaroid'].includes(options.background) && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-bold text-navy">Lettering</span>
                 <button onClick={() => set({ font: 'classic' })} className={pill(options.font === 'classic')}>Classic</button>
                 <button onClick={() => set({ font: 'hand' })} className={pill(options.font === 'hand')}>Handwritten</button>
               </div>
             )}
-            {options.size === 'status' && (
+            {options.size === 'status' && !['sold', 'selected', 'card', 'polaroid'].includes(options.background) && (
               <>
                 <label className="flex items-center gap-2 text-sm font-semibold text-navy"><input type="checkbox" checked={options.showTeam} onChange={(e) => set({ showTeam: e.target.checked })} className="h-5 w-5" /> Show my team members</label>
               </>
             )}
-            {person.price && <label className="flex items-center gap-2 text-sm font-semibold text-navy"><input type="checkbox" checked={options.showPoints} onChange={(e) => set({ showPoints: e.target.checked })} className="h-5 w-5" /> Show my points</label>}
+            {person.price && !['selected', 'polaroid'].includes(options.background) && <label className="flex items-center gap-2 text-sm font-semibold text-navy"><input type="checkbox" checked={options.showPoints} onChange={(e) => set({ showPoints: e.target.checked })} className="h-5 w-5" /> Show my points</label>}
           </div>
         </div>
       )}

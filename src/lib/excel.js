@@ -350,7 +350,7 @@ function masterSheet(state, master) {
 }
 
 /** Only the master sheet. */
-export function exportMaster(state, fileName = 'APL Auction 2026 - Master.xlsx', { master } = {}) {
+export function exportMaster(state, fileName = 'Atmiya Premier League Season 10 - Master.xlsx', { master } = {}) {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, masterSheet(state, master), 'Master');
   XLSX.writeFile(wb, fileName);
@@ -358,7 +358,7 @@ export function exportMaster(state, fileName = 'APL Auction 2026 - Master.xlsx',
 }
 
 /** Build and download the final results workbook. */
-export function exportResults(state, fileName = 'APL Auction 2026 - Final Results.xlsx', { log = [], pick = null, master } = {}) {
+export function exportResults(state, fileName = 'Atmiya Premier League Season 10 - Final Results.xlsx', { log = [], pick = null, master } = {}) {
   const wb = XLSX.utils.book_new();
   const roundOf = (p) => p.round + (p.pool !== p.round ? ' (re-auction)' : '');
 
@@ -498,9 +498,9 @@ function writeTemplate(sheetName, rows, fileName) {
 }
 
 export function downloadPlayerTemplate() {
-  writeTemplate('Players', [MASTER_HEADER], 'APL player master template.xlsx');
+  writeTemplate('Players', [MASTER_HEADER], 'Atmiya Premier League Season 10 player master template.xlsx');
 }
 
 export function downloadTeamTemplate() {
-  writeTemplate('Teams', [['Team Name', 'Captain Name', 'Captain Image', 'Retained Player', 'Retained Player Image']], 'APL team master template.xlsx');
+  writeTemplate('Teams', [['Team Name', 'Captain Name', 'Captain Image', 'Retained Player', 'Retained Player Image']], 'Atmiya Premier League Season 10 team master template.xlsx');
 }

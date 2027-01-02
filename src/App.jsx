@@ -182,7 +182,7 @@ export default function App({ creds = null, onLogout }) {
     }
     try {
       const stamp = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }).replace(/[^a-zA-Z0-9]+/g, '-');
-      exportResults(state, `APL Auction 2026 - Backup ${stamp}.xlsx`, { log });
+      exportResults(state, `Atmiya Premier League Season 10 - Backup ${stamp}.xlsx`, { log });
     } catch { /* the copy in this browser is already saved */ }
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem('apl-auction-pick');

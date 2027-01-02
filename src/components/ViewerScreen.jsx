@@ -92,7 +92,7 @@ function Viewer({ feed, error }) {
             <Logo size="header" />
             <div className="hidden border-l border-line pl-3 leading-tight sm:block">
               <div className="font-display text-lg font-bold text-navy">Player Auction</div>
-              <div className="text-sm text-muted">Season 2026</div>
+              <div className="text-sm text-muted">Season 10</div>
             </div>
           </div>
           <div className="flex flex-1 basis-64 flex-wrap items-center gap-x-6 gap-y-2">
@@ -244,7 +244,7 @@ function AuctionOver({ onMake }) {
       <div className="streak h-2" />
       <div className="mx-auto max-w-2xl space-y-5 p-5 text-center sm:p-8">
         <h1 className="font-display text-3xl font-extrabold text-navy2 sm:text-4xl">🏆 The auction is over!</h1>
-        <p className="text-lg text-muted">All teams are ready. Create your own APL Season 10 image and post it on WhatsApp.</p>
+        <p className="text-lg text-muted">All teams are ready. Create your own Atmiya Premier League Season 10 image and post it on WhatsApp.</p>
         <button onClick={onMake} className={MAKE_BUTTON}><Share2 size={26} /> Create my image</button>
         <div className="text-left">
           <h2 className="font-display mb-2 text-xl font-bold text-navy">How to do it</h2>

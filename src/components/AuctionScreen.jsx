@@ -163,7 +163,7 @@ export default function AuctionScreen({ state, dispatch, undo, canUndo, onReset,
             <Logo size="sm" />
             <div className="hidden border-l border-line pl-3 leading-tight sm:block">
               <div className="font-display text-lg font-bold text-navy">Player Auction</div>
-              <div className="text-sm text-muted">Season 2026</div>
+              <div className="text-sm text-muted">Season 10</div>
             </div>
           </div>
 
@@ -201,7 +201,7 @@ export default function AuctionScreen({ state, dispatch, undo, canUndo, onReset,
           </button>
           <ThemeToggle />
           <button
-            onClick={() => exportResults(state, 'APL Auction 2026 - Progress.xlsx', { log, pick: live ? { teamId: current.teamId, price } : null })}
+            onClick={() => exportResults(state, 'Atmiya Premier League Season 10 - Progress.xlsx', { log, pick: live ? { teamId: current.teamId, price } : null })}
             aria-label="Download Excel"
             title="Download everything so far as Excel"
             className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-navy hover:bg-paper"
