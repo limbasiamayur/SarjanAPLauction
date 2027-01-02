@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crown, Radio, WifiOff, Trophy, Gavel, Users, Wallet, BarChart3 } from 'lucide-react';
+import { Crown, Radio, WifiOff, Trophy, Gavel, Users, Wallet, BarChart3, Share2 } from 'lucide-react';
 import { playerRule, currentPlayer, currentRound, pendingInRound, teamName, teamStats, rulesFor, sortRounds, mergeMasters } from '../lib/auction.js';
 import { PlayersByRound } from './ImportScreen.jsx';
 import { pts, teamColor } from '../lib/theme.js';
@@ -17,6 +17,7 @@ import { PhotoOnClick, ShowPhotos, PlayerAvatar, TeamBadge, CricketBall } from '
 import { AnimatedNumber, RoundBanner, SoldCelebration } from './Effects.jsx';
 import { ReactionBar } from './Reactions.jsx';
 import TeamMembers from './TeamMembers.jsx';
+import CardMaker from './CardMaker.jsx';
 
 /** Read-only live page for participants. Polls the feed the auctioneer publishes. */
 export default function ViewerScreen() {
@@ -38,6 +39,8 @@ function Viewer({ feed, error }) {
   const [sale, setSale] = useState(null);
   const [banner, setBanner] = useState(null);
   const [squadsOpen, setSquadsOpen] = useState(false);
+  // A link ending in ?card opens the card maker straight away, for announcements.
+  const [cardOpen, setCardOpen] = useState(() => new URLSearchParams(window.location.search).has('card'));
   const [purseOpen, setPurseOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const prev = useRef(null);
@@ -134,7 +137,13 @@ function Viewer({ feed, error }) {
       </header>
 
       <main className="mx-auto max-w-[1440px] space-y-6 px-4 pt-5 sm:px-6">
-        {!results && (
+        {feed.done ? <AuctionOver onMake={() => setCardOpen(true)} /> : (
+          <button onClick={() => setCardOpen(true)} className={MAKE_BUTTON}>
+            <Share2 size={26} /> Make my player card
+          </button>
+        )}
+        {cardOpen && <CardMaker state={state} onClose={() => setCardOpen(false)} />}
+        {!results && !feed.done && (
           <section className="card relative overflow-hidden @container" aria-live="polite">
             <div className="h-2" style={{ background: soldColor || undefined }}>{!soldColor && <div className="streak h-full" />}</div>
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_0%_100%,rgba(76,195,222,0.10),transparent_70%),radial-gradient(50%_60%_at_100%_0%,rgba(233,72,138,0.08),transparent_70%)]" />
@@ -216,6 +225,40 @@ function Viewer({ feed, error }) {
         </Modal>
       )}
     </div>
+  );
+}
+
+const MAKE_BUTTON = 'font-display flex min-h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-[#C2570A] to-[#A94A06] px-4 text-2xl font-extrabold text-white shadow-lg hover:brightness-105';
+
+const STEPS = [
+  ['Tap “Create my image”', 'and type your name. Captains can do it too.'],
+  ['Pick your style', 'choose a background, and add your own photo if you like. It stays only on your phone.'],
+  ['Tap “Share to WhatsApp”', 'then choose “My status” or a group.'],
+  ['For your profile picture', 'choose “For profile photo”, download it, then set it in WhatsApp.'],
+];
+
+/** Shown once the auctioneer announces the end: the message, the button and how to use it. */
+function AuctionOver({ onMake }) {
+  return (
+    <section className="card overflow-hidden" role="status">
+      <div className="streak h-2" />
+      <div className="mx-auto max-w-2xl space-y-5 p-5 text-center sm:p-8">
+        <h1 className="font-display text-3xl font-extrabold text-navy2 sm:text-4xl">🏆 The auction is over!</h1>
+        <p className="text-lg text-muted">All teams are ready. Create your own APL Season 10 image and post it on WhatsApp.</p>
+        <button onClick={onMake} className={MAKE_BUTTON}><Share2 size={26} /> Create my image</button>
+        <div className="text-left">
+          <h2 className="font-display mb-2 text-xl font-bold text-navy">How to do it</h2>
+          <ol className="space-y-3">
+            {STEPS.map(([title, text], i) => (
+              <li key={title} className="flex gap-3 rounded-xl bg-paper p-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy font-bold text-white">{i + 1}</span>
+                <span className="text-navy2"><b>{title}</b>, {text}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -65,7 +65,8 @@ export function FullPhoto({ src, name, onClose, onError }) {
     </div>, document.body);
 }
 
-export function Cartoon({ name, category = '', jersey, size = 64, className = '' }) {
+/** plain: only the figure, with no round background (for the large picture on a player card). */
+export function Cartoon({ name, category = '', jersey, size = 64, className = '', plain = false }) {
   const h = hash(name);
   const skin = SKIN[h % SKIN.length];
   const hair = HAIR[(h >> 3) % HAIR.length];
@@ -82,16 +83,16 @@ export function Cartoon({ name, category = '', jersey, size = 64, className = ''
         </radialGradient>
         <clipPath id={`${id}c`}><circle cx="50" cy="50" r="50" /></clipPath>
       </defs>
-      <g clipPath={`url(#${id}c)`}>
-        <rect width="100" height="100" fill={`url(#${id}bg)`} />
+      <g clipPath={plain ? undefined : `url(#${id}c)`}>
+        {!plain && <rect width="100" height="100" fill={`url(#${id}bg)`} />}
         {/* jersey */}
         <path d="M10 104 Q12 74 50 70 Q88 74 90 104 Z" fill={shirt} />
         <path d="M40 71 L50 84 L60 71" fill="none" stroke="#fff" strokeOpacity="0.85" strokeWidth="3" strokeLinejoin="round" />
         <path d="M22 84 Q30 78 34 92" fill="none" stroke="#000" strokeOpacity="0.15" strokeWidth="3" />
         <path d="M78 84 Q70 78 66 92" fill="none" stroke="#000" strokeOpacity="0.15" strokeWidth="3" />
-        <text x="50" y="99" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff" fillOpacity="0.9" fontFamily="'Saira Semi Condensed', sans-serif">
+        {!plain && <text x="50" y="99" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff" fillOpacity="0.9" fontFamily="'Saira Semi Condensed', sans-serif">
           {initials(name)}
-        </text>
+        </text>}
         {/* neck + head */}
         <rect x="44" y="58" width="12" height="14" rx="5" fill={skin} />
         <circle cx="50" cy="45" r="18" fill={skin} />

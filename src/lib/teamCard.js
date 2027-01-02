@@ -13,10 +13,10 @@ const W = 1080;
 const H = 1920;
 const INK = '#1b2559';
 const ORANGE = '#B4560C';
-const FAMILY = 'APL Card';
+export const FAMILY = 'APL Card';
 
 let fontsReady;
-function loadFonts() {
+export function loadFonts() {
   fontsReady ||= Promise.all(
     [[500, w500], [600, w600], [700, w700], [800, w800]].map(async ([weight, url]) => {
       document.fonts.add(await new FontFace(FAMILY, `url(${url})`, { weight: String(weight) }).load());
@@ -25,7 +25,7 @@ function loadFonts() {
   return fontsReady;
 }
 
-function loadImage(src) {
+export function loadImage(src) {
   return new Promise((resolve) => {
     const img = new Image();
     const timer = setTimeout(() => resolve(null), 8000);
@@ -38,14 +38,14 @@ function loadImage(src) {
 }
 
 /** The player's photo, or null so the cartoon is used. */
-async function loadPhoto(src) {
+export async function loadPhoto(src) {
   if (!src) return null;
   const id = src.match(/drive\.google\.com\/thumbnail\?id=([\w-]+)/)?.[1];
   return (id && (await loadImage(`https://lh3.googleusercontent.com/d/${id}=w600`))) || loadImage(src);
 }
 
 /** The app's own SVG drawings (cartoons and team badge) as images. */
-async function svgImages(elements) {
+export async function svgImages(elements) {
   const holder = document.createElement('div');
   const root = createRoot(holder);
   flushSync(() => root.render(createElement(Fragment, null, ...elements)));

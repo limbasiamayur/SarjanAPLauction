@@ -5,7 +5,7 @@ const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TO
 const KEY = 'apl-live-2026';
 
 // Local testing only: LIVE_MEMORY=1 keeps the feed in memory instead of Redis.
-const memory = { value: null, reacts: new Map() };
+const memory = { value: null, owner: null, undo: null, seen: 0, reacts: new Map() };
 
 export const EMOJIS = ['👏', '🔥', '😍', '😮', '😂', '🎉'];
 const reactKey = (playerId) => `${KEY}:react:${playerId}`;
@@ -25,6 +25,54 @@ async function redis(command) {
 export async function readFeed() {
   if (!URL_ && process.env.LIVE_MEMORY === '1') return memory.value;
   return redis(['GET', KEY]);
+}
+
+// Only one admin computer may publish: the "owner". Each script runs as one step on Redis, so a
+// computer that has just lost control cannot slip in a late update.
+const OWNER_KEY = `${KEY}:owner`;
+const UNDO_KEY = `${KEY}:undo`; // last few undo steps, handed to a computer that takes control
+const SEEN_KEY = `${KEY}:seen`; // when the controller last contacted the server
+const CLAIM = "redis.call('SET', KEYS[1], ARGV[1]) return {redis.call('GET', KEYS[2]), redis.call('GET', KEYS[3])}";
+const PUBLISH = "local o = redis.call('GET', KEYS[1]) if o and o ~= ARGV[1] then return 0 end redis.call('SET', KEYS[1], ARGV[1]) redis.call('SET', KEYS[2], ARGV[2]) if ARGV[3] then redis.call('SET', KEYS[3], ARGV[3]) end return 1";
+const inMemory = () => !URL_ && process.env.LIVE_MEMORY === '1';
+
+export async function readOwner() {
+  return inMemory() ? memory.owner : redis(['GET', OWNER_KEY]);
+}
+
+export async function readUndo() {
+  return inMemory() ? memory.undo : redis(['GET', UNDO_KEY]);
+}
+
+/** Makes this computer the controller and returns { feed, undo } as stored. */
+export async function claimControl(device) {
+  if (inMemory()) { memory.owner = device; memory.seen = Date.now(); return { feed: memory.value, undo: memory.undo }; }
+  const [feed, undo] = await redis(['EVAL', CLAIM, '3', OWNER_KEY, KEY, UNDO_KEY, device]);
+  await markSeen();
+  return { feed, undo };
+}
+
+/** Saves the auction only if no other computer holds control. */
+export async function publishFeed(device, json, undo) {
+  if (inMemory()) {
+    if (memory.owner && memory.owner !== device) return false;
+    memory.owner = device; memory.value = json; memory.seen = Date.now();
+    if (undo !== undefined) memory.undo = undo;
+    return true;
+  }
+  const extra = undo === undefined ? [device, json] : [device, json, undo];
+  return (await redis(['EVAL', PUBLISH, '3', OWNER_KEY, KEY, UNDO_KEY, ...extra])) === 1;
+}
+
+export async function markSeen() {
+  if (inMemory()) memory.seen = Date.now();
+  else await redis(['SET', SEEN_KEY, String(Date.now())]);
+}
+
+/** Milliseconds since the controller was last heard from, or null if never. */
+export async function seenAgo() {
+  const at = Number(inMemory() ? memory.seen : await redis(['GET', SEEN_KEY]));
+  return at ? Date.now() - at : null;
 }
 
 export async function writeFeed(json) {

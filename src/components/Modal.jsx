@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 
 export function Modal({ title, onClose, children, wide = false }) {
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && onClose?.();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -40,9 +40,11 @@ export function Modal({ title, onClose, children, wide = false }) {
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="font-display text-3xl font-extrabold leading-tight text-navy2 sm:text-4xl">{title}</h2>
-          <button onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-paper hover:text-navy" aria-label="Close">
-            <X size={26} />
-          </button>
+          {onClose && (
+            <button onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-paper hover:text-navy" aria-label="Close">
+              <X size={26} />
+            </button>
+          )}
         </div>
         {children}
       </div>

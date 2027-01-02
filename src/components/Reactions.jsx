@@ -34,7 +34,7 @@ export function ReactionBar({ playerId, counts = {} }) {
 }
 
 /** Auctioneer's floating bar: switch the viewer page on or off, and see the reactions. */
-export function ViewerControl({ live, onToggle, photos, onTogglePhotos, inline = false }) {
+export function ViewerControl({ live, onToggle, photos, onTogglePhotos, done, onToggleDone, inline = false }) {
   const { feed } = useLiveFeed(2000);
   const got = live ? EMOJIS.filter((e) => feed?.reactions?.[e]) : [];
   return (
@@ -45,6 +45,9 @@ export function ViewerControl({ live, onToggle, photos, onTogglePhotos, inline =
         </button>
         <button onClick={onTogglePhotos} aria-label={photos ? 'Photos: ON (tap to hide)' : 'Photos: OFF (tap to show)'} title={photos ? 'Tap to hide' : 'Tap to show'} aria-pressed={photos} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold text-white shadow-lg ${photos ? 'bg-win' : 'bg-lose'}`}>
           {inline ? `Photos: ${photos ? 'ON' : 'OFF'}` : photos ? 'Photos: ON (tap to hide)' : 'Photos: OFF (tap to show)'}
+        </button>
+        <button onClick={onToggleDone} aria-pressed={done} title={done ? 'Tap to remove the announcement' : 'Tell viewers the auction is over'} className={`min-h-11 cursor-pointer rounded-full px-4 text-sm font-bold text-white shadow-lg ${done ? 'bg-win' : 'bg-navy'}`}>
+          {done ? 'Auction completed: announced ✓' : 'Announce auction completed'}
         </button>
         {got.length > 0 && (
           <span className="card flex gap-3 rounded-full px-4 py-2 text-xl" role="status">
